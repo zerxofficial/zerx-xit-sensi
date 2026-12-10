@@ -140,7 +140,24 @@ $('#dl').innerHTML=card('app','ZERX Nebula','Android companion package for setup
 async function refresh(){try{st=await api('state');$('#maint').hidden=!st.maintenance;drawDl()}catch{}}
 function showRes(r){S.res=r;const x=r.result;$('#rows').innerHTML=x.vals.map(([n,v])=>`<div class="r"><span>${n}</span><span class="v">${v}</span><button class="copy" data-v="${v}" aria-label="Copy ${n}">Copy</button></div>`).join('');
 $('#meta').innerHTML=`<p><span class="tag on">${esc(r.device.name)}</span><span class="tag ${r.device.known?'on':''}">${r.device.known?'Recognized model':'Estimated specs'}</span><span class="tag">${esc(x.style)}</span><span class="tag">${x.hz} Hz</span><span class="tag">Server calculated</span>${x.ai?'<span class="tag on">AI optimized</span>':''}</p>`;
-$('#why').textContent='Your personalized sensitivity starting profile, calculated from '+(['','entry-level','mid-range','flagship'][x.tier])+' hardware, '+x.hz+' Hz and the '+x.style+' style. Fine-tune each value in training mode. Not a guaranteed result.'+(x.ai?' Refined by Gemini AI'+(x.note?': '+x.note:'.'):'');go(4)}
+const why=$('#why');
+why.textContent='Your personalized sensitivity starting profile, calculated from '+(['','entry-level','mid-range','flagship'][x.tier])+' hardware, '+x.hz+' Hz and the '+x.style+' style. Fine-tune each value in training mode. Not a guaranteed result.'+(x.ai?' Refined by Gemini AI'+(x.note?': '+x.note:'.'):'');
+if(x.ai&&Array.isArray(x.sources)&&x.sources.length){
+ why.append(document.createTextNode(' Research sources: '));
+ let added=0;
+ for(const src of x.sources){
+  try{
+   const u=new URL(src.url);
+   if(u.protocol!=='https:')continue;
+   if(added++)why.append(document.createTextNode(' · '));
+   const a=document.createElement('a');
+   a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';
+   a.textContent=String(src.title||'Source').slice(0,120);
+   why.append(a);
+  }catch{}
+ }
+}
+go(4)}
 $('#rows').onclick=e=>{const v=e.target.dataset.v;if(v)copy(v,'Copied '+v)};
 $('#cpall').onclick=()=>copy(S.res.device.name+' · '+S.res.result.style+'\n'+S.res.result.vals.map(x=>x[0]+': '+x[1]).join('\n'),'Profile copied');
 $('#again').onclick=()=>go(1);
