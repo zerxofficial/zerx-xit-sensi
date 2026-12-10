@@ -4,11 +4,17 @@ const PORT=+process.env.PORT||3000,DATA=process.env.DATA_DIR||path.join(__dirnam
 const TRUST=process.env.TRUST_PROXY==='1',SETUP_TOKEN=process.env.SETUP_TOKEN||'',MAXUP=(+process.env.MAX_UPLOAD_MB||150)*1048576;
 fs.mkdirSync(UP,{recursive:true});
 const DBF=path.join(DATA,'db.json'),rnd=n=>crypto.randomBytes(n).toString('hex');
-const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:'Free Fire sensitivity generator + drag files. Generate your personalized sensitivity and download the ZERX tools: {link}',code:'ZX-'+rnd(3).toUpperCase(),need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
+const DEFAULT_AD='🔥 ZERX XIT SENSI — YOUR FREE FIRE SENSITIVITY TOOL\n\nNeed a sensitivity setup tailored to your device?\n\n🎯 Generate a personalized Free Fire sensitivity profile.\n📱 Get the ZERX Android APK.\n⚡ Get the drag practice file to help improve your drag control and headshot consistency.\n\n📢 JOIN OUR WHATSAPP CHANNEL: the\nhttps://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K\n\n🌐 GENERATE YOUR PROFILE:\nhttps://zerx-xit-sensi.onrender.com/\n\n🚀 Generate. Practice. Improve.\n\nZERX XIT — Built for better gameplay.';
+const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:DEFAULT_AD,code:'ZERX FOR 2027',need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
 let db=DEF();try{const o=JSON.parse(fs.readFileSync(DBF,'utf8'));db=Object.assign(DEF(),o,{settings:Object.assign(DEF().settings,o.settings),stats:Object.assign(DEF().stats,o.stats)})}catch{}
 if(db.settings.ai&&db.settings.ai.model==='gemini-2.5-flash')db.settings.ai.model='gemini-3.5-flash-lite';
 let persistState=()=>{};const save=()=>{persistState();const t=DBF+'.tmp';fs.writeFileSync(t,JSON.stringify(db));fs.renameSync(t,DBF)};save();
 const log=(e,d)=>{db.log.push({t:Date.now(),e,d:d||''});if(db.log.length>40)db.log.shift()};
+const LEGACY_AD='Free Fire sensitivity generator + drag files. Generate your personalized sensitivity and download the ZERX tools: {link}';
+let settingsMigrated=false;
+if(!db.settings.codeMigration2027){db.settings.code='ZERX FOR 2027';db.settings.codeMigration2027=true;settingsMigrated=true}
+if(db.settings.adText===LEGACY_AD){db.settings.adText=DEFAULT_AD;settingsMigrated=true}
+if(settingsMigrated)save();
 
 /* ---- Gemini: key is kept server-side only. GEMINI_API_KEY env wins; SECRET_KEY env encrypts a key saved from the admin panel ---- */
 const SK=process.env.SECRET_KEY?crypto.scryptSync(process.env.SECRET_KEY,'zx-secret-v1',32):null;
@@ -76,7 +82,7 @@ const hashPw=(p,s)=>crypto.scryptSync(p,s,64).toString('hex');
 function sessOf(req,res){const id=cookies(req).zx_sid;let s=id&&sess.get(id);if(!s){const n=rnd(18);s={id:n,o:{},sh:0,last:0,pend:0,ok:false,gens:0,fails:0,gen:0,lock:0,seen:0};sess.set(n,s);db.stats.sessions++;bump('v')}s.seen=Date.now();sessionsDirty=true;setCookie(req,res,'zx_sid',s.id,{ss:'Lax',age:2592000});if(!id||!sess.has(id))save();return s}
 const locked=(req,s)=>Math.max(s.lock,db.locks[ihash(req)]||0)>Date.now();
 const origin=req=>`${https_(req)?'https':'http'}://${req.headers.host}`;
-const msgOf=(req,s)=>{const S=db.settings,link=(S.shareUrl||origin(req))+'/?ref='+s.id.slice(0,8);return S.adText.includes('{link}')?S.adText.replace('{link}',link):S.adText+'\n'+link};
+const msgOf=(req,s)=>db.settings.adText;
 const pubFiles=()=>{const o={};for(const k in db.files){const f=db.files[k];if(f.published)o[k]={name:f.name,version:f.version,notes:f.notes,size:f.size,sha256:f.sha256,updated:f.updated}}return o};
 const TUNE_N={'-2':'much lower','-1':'lower','0':'recommended','1':'higher','2':'much higher'};
 const state=(req,s)=>({opened:s.o,shares:s.sh,need:db.settings.need,verified:s.ok,gensLeft:s.gens,locked:locked(req,s),canDownload:s.gen>0,files:pubFiles(),maintenance:db.settings.maintenance,shareMessage:msgOf(req,s)});
@@ -121,9 +127,9 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  if(a==='fx'&&!G){const b=await jbody(req);S.fx={spot:!!b.spot,art:!!b.art};save();return send(res,200,{ok:true,fx:S.fx})}
  if(a==='data'&&G)return send(res,200,{settings:S,stats:db.stats,files:db.files,brand:Object.keys(db.brand),log:db.log.slice(-15).reverse(),user:db.admin.user,catalog:ZX.LIST.length,devices:db.devices,notices:S.notices,locks:Object.entries(db.locks).filter(([k,v])=>v>Date.now()).map(([k,v])=>({id:k,until:v,tag:k.slice(0,6).toUpperCase()})),refs:Object.entries(db.stats.refs).sort((a,b)=>b[1]-a[1]).slice(0,10),gens:db.gens.slice().reverse(),ai:{enabled:!!(S.ai.enabled&&AIK()),model:S.ai.model,hasKey:!!AIK(),masked:mask(AIK()),source:process.env.GEMINI_API_KEY?'env':'admin',encrypted:!!SK}});
  if(a==='settings'&&!G){const b=await jbody(req),n={};
-  n.title=str(b.title,40)||S.title;n.adText=str(b.adText,500)||S.adText;n.shareUrl=b.shareUrl?str(b.shareUrl,200):'';if(n.shareUrl&&!URLOK(n.shareUrl))throw fail(400,'Share link must be an https URL');
+  n.title=str(b.title,40)||S.title;n.adText=str(b.adText,1000)||S.adText;n.shareUrl=b.shareUrl?str(b.shareUrl,200):'';if(n.shareUrl&&!URLOK(n.shareUrl))throw fail(400,'Share link must be an https URL');
   n.wa=str(b.wa,200);n.tg=str(b.tg,200);if(!URLOK(n.wa)||!URLOK(n.tg))throw fail(400,'Channel links must be https URLs');n.yt=str(b.yt,200)||S.yt;if(!URLOK(n.yt))throw fail(400,'YouTube link must be an https URL');
-  n.code=str(b.code,40);if(!/^[A-Za-z0-9_-]{4,40}$/.test(n.code))throw fail(400,'Code: 4-40 letters, numbers, - _');
+  n.code=str(b.code,40);if(!/^[A-Za-z0-9 _-]{4,40}$/.test(n.code))throw fail(400,'Code: 4-40 letters, numbers, spaces, - _');
   n.need=Math.round(num(b.need,1,10));n.gens=Math.round(num(b.gens,1,20));n.gapMs=Math.round(num(b.gapMs,3000,120000));if(!n.need||!n.gens||!n.gapMs)throw fail(400,'Check the numeric fields');n.maintenance=!!b.maintenance;
   Object.assign(S,n);log('settings saved');save();return send(res,200,{ok:true,settings:S})}
  if(a==='upload'&&!G){const k=u.searchParams.get('kind');if(k!=='app'&&k!=='drag')throw fail(400,'Bad kind');const m={name:str(u.searchParams.get('name'),60),version:str(u.searchParams.get('version'),20),notes:str(u.searchParams.get('notes'),500)};
