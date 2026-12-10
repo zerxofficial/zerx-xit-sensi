@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><title>ZERX XIT — Free Fire sensitivity generator</title>
+<meta name="description" content="Generate a personalized Free Fire sensitivity starting profile from your device and playstyle.">
+<meta property="og:title" content="ZERX XIT"><meta property="og:description" content="Your device. Your sensitivity. Your control.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0c"><link rel="icon" href="/api/brand/logo">
+<link rel="stylesheet" href="css/site.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ffchar" viewBox="0 0 240 300"><g stroke="#8e8e93" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="#18181a">
+<ellipse cx="120" cy="289" rx="48" ry="5" fill="none" stroke="#2a2a2d" stroke-dasharray="4 5"/>
+<path d="M96 157H144L149 266H125L120 188L115 266H91Z"/>
+<path d="M120 188V160" fill="none" stroke="#2a2a2d"/>
+<rect x="94" y="202" width="15" height="17" rx="2" fill="none"/><rect x="131" y="202" width="15" height="17" rx="2" fill="none"/>
+<path d="M91 266h25v13q0 6-7 6H89q-5 0-5-5q0-8 7-14z" fill="#26262a"/><path d="M149 266h-25v13q0 6 7 6h20q5 0 5-5q0-8-7-14z" fill="#26262a"/>
+<path d="M78 118l-7 41q-2 9 5 10t8-8l6-37z"/><path d="M162 118l7 41q2 9-5 10t-8-8l-6-37z"/>
+<path d="M113 80Q104 85 92 90L76 100l8 26 12-6v33h48v-33l12 6 8-26-16-10Q136 85 127 80Q120 91 113 80z"/>
+<path d="M113 80q7 11 14 0" fill="none"/><rect x="101" y="113" width="12" height="14" rx="1.5" fill="none"/>
+<rect x="95" y="152" width="50" height="8" rx="1" fill="#26262a"/><rect x="115" y="153" width="10" height="6" fill="none"/>
+<path d="M112 70v11q8 8 16 0V70z"/><circle cx="104" cy="60" r="3.5"/><circle cx="136" cy="60" r="3.5"/>
+<path d="M105 52C105 36 112 30 120 30S135 36 135 52V58C135 70 128 80 120 82S105 70 105 58Z"/>
+<path d="M104 55C99 33 110 23 122 23c14 0 20 12 14 32-2-11-8-17-16-17s-14 6-16 17z" fill="#26262a"/>
+<path d="M111 56h7M122 56h7" stroke-width="2.2"/></g></symbol></defs></svg>
+
+<div id="load" role="status" aria-label="Loading"><div class="spin"></div></div>
+<canvas id="spot" aria-hidden="true"></canvas><div class="cd" aria-hidden="true"></div><div class="cr" aria-hidden="true"></div>
+<div id="maint" class="maint" hidden>Maintenance mode · generation is paused</div>
+<div id="notice" role="status" hidden></div>
+<header class="nav"><div class="nw"><div class="nb"><a class="logo" href="#home" aria-label="ZERX XIT home"><img src="/api/brand/logo" alt="" width="40" height="40"><span>ZERX XIT</span></a>
+<button class="ib" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button></div>
+<nav class="mp" id="menu" aria-label="Main menu"><a href="#generator"><b>01</b>Generator</a><a href="#how"><b>02</b>How it works</a><a href="#drag"><b>03</b>Drag guide</a><a href="#downloads"><b>04</b>Downloads</a><a href="#faq"><b>05</b>FAQ</a><a href="#community"><b>06</b>Community</a></nav></div></header>
+
+<main id="home">
+<div class="hero">
+<div class="hl">
+<h1>Your device. Your sensitivity. Your control.</h1>
+<p class="lead">Generate a personalized Free Fire sensitivity starting profile from your phone’s hardware and your playstyle.</p>
+<div class="sub"><a class="btn light mag" href="#generator">Generate sensitivity</a><a class="btn mag" href="#downloads">Get the tools</a></div>
+</div>
+
+<div class="gencol">
+<div class="art"><i class="ct l"></i><i class="ct r"></i><pre id="ascii" aria-hidden="true"></pre>
+<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 9L31 26" vector-effect="non-scaling-stroke"/><path d="M86 87L70 70" vector-effect="non-scaling-stroke"/></svg>
+<b class="pt p1"></b><b class="pt p2"></b><span class="tg t1">Device detected</span><span class="tg t2">Profile ready</span></div>
+<div class="card gen" id="generator">
+<div class="tabs" role="tablist" id="tabs"><button role="tab" data-s="1" aria-selected="true">1. Device</button><button role="tab" data-s="2" aria-selected="false">2. Play style</button><button role="tab" data-s="3" aria-selected="false">3. Fine tune</button><button role="tab" data-s="4" aria-selected="false">4. Result</button></div>
+
+<section class="pn" id="pn1"><h2>Device</h2><p class="muted">Use this phone, or search any model. Numbers are calculated from hardware details, never random.</p>
+<div class="two"><button class="opt on mag" id="mMy" data-m="my"><b>My Device</b><span>Detect automatically</span></button><button class="opt mag" id="mOt" data-m="other"><b>Another Device</b><span>Search any model</span></button></div>
+<div id="myBox"><div class="grid" id="dgrid"><div class="tile wide"><i>Detected device</i><b>Detecting…</b></div></div><p class="note" id="dnote"></p></div>
+<div id="otBox" hidden><label class="sl" for="q">Search any phone</label>
+<div class="sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Brand or model: Vi, Samsung, Redmi Note 13" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" role="combobox" aria-controls="sres" aria-expanded="false"><button id="qx" type="button" aria-label="Clear search" hidden>×</button></div>
+<div class="bchips" id="bchips" aria-label="Phone brands"></div>
+<div class="sres" id="sres" role="listbox" aria-label="Matching devices"></div>
+<div class="pick" id="picked" hidden><span class="mono2" id="pkm">XX</span><div><i>Selected phone</i><b id="pkn"></b><small id="pks"></small></div><button type="button" id="pchg">Change</button></div>
+<p class="muted small">Not listed? Type the exact name and use it as typed. The engine estimates from the brand and model family.</p></div></section>
+
+<section class="pn" id="pn2" hidden><h2>Play style</h2><p class="muted">Each style changes the calculated values, not just the label.</p><div class="chips" id="psc"></div><p class="note" id="psd"></p></section>
+<section class="pn" id="pn3" hidden><h2>Fine tuning</h2><p class="muted">Optional. Nudges every value by a fixed step to match your feel.</p>
+<div class="chips" id="tc"><button class="chip" data-t="-2">Much lower</button><button class="chip" data-t="-1">Lower</button><button class="chip on" data-t="0">Recommended</button><button class="chip" data-t="1">Higher</button><button class="chip" data-t="2">Much higher</button></div>
+<p class="note">Screen size and refresh rate are calibrated automatically on top of this.</p></section>
+<section class="pn" id="pn4" hidden><h2>Your personalized sensitivity starting profile</h2><div class="res" id="rows"></div><div id="meta"></div><p class="muted" id="why"></p>
+<div class="acts"><button class="btn" id="cpall">Copy full profile</button><button class="btn" id="again">Generate another</button><a class="btn light" href="#downloads">Get downloads</a></div></section>
+
+<div class="foot" id="gfoot"><button class="btn" id="back" hidden>Back</button><button class="btn light mag" id="next">Next</button></div>
+<p class="muted small" id="gnote">Each generation needs a quick verification: join the channels, share, and enter the code.</p>
+</div></div>
+<aside class="card demo" aria-label="Drag to the head: live preview">
+<div class="dh"><i></i><i></i><i></i><span>zerx://drag-demo</span><em>MAXIM</em></div>
+<div class="stage"><img id="maxim" alt="Maxim character" hidden>
+<svg viewBox="0 0 320 300" role="img" aria-label="Animated demo: a finger drags upward from the legs to the head while the crosshair follows">
+<use id="sil" href="#ffchar" x="0" y="0" width="240" height="300"/>
+<circle class="hit" cx="120" cy="58" r="14" fill="none" stroke="#ececec" stroke-width="2"/>
+<path d="M250 256V76" stroke="#6f6f74" stroke-width="2" stroke-dasharray="5 6" fill="none"/><path d="M243 86l7-12 7 12" stroke="#6f6f74" stroke-width="2" fill="none"/>
+<g class="fg"><circle cx="250" cy="256" r="16" fill="#ececec" fill-opacity=".15"/><circle cx="250" cy="256" r="8" fill="#ececec"/></g>
+<g class="xh" fill="none" stroke="#ececec" stroke-width="2"><circle cx="120" cy="212" r="12"/><path d="M120 194v10M120 220v10M102 212h10M128 212h10"/></g></svg>
+<span class="cn a">NODE // MAXIM</span><span class="cn b">MODE // DRAG</span><span class="cn c">ZONE // LEGS &gt; HEAD</span><span class="cn d">AIM // HEAD</span></div>
+<div class="dt"><div class="mono">$ drag --aim head</div><div class="capw"><span class="cap c1">01 · Start low: begin near the legs</span><span class="cap c2">02 · Drag up in one smooth motion</span><span class="cap c3">03 · Land on the head, then release</span></div></div></aside>
+</div>
+</main>
+<section class="vis" id="visual"><div class="wrap">
+<div class="card win tilt rv"><div class="dh"><i></i><i></i><i></i><span>zerx-xit.app/generator</span></div>
+<div class="wb"><h2>Built-in device database</h2><p class="muted sm">Pick your phone and every value is calculated from its real refresh rate and screen.</p>
+<div class="stats4"><div class="st"><b id="nphones">1,600+</b><i>Phones</i></div><div class="st"><b id="nbrands">39</b><i>Brands</i></div><div class="st"><b id="nps">6</b><i>Play styles</i></div><div class="st"><b>6</b><i>Sensitivity values</i></div></div>
+<p class="rng">General · Red Dot · 2x · 4x · Sniper · Free Look</p></div></div></div>
+</div></section>
+
+<div class="strip" aria-hidden="true"><div class="mq"><span>✦ Device-aware calculation</span><span>✦ Six sensitivity values</span><span>✦ Server-side checks</span><span>✦ Drag technique guide</span><span>✦ Device-aware calculation</span><span>✦ Six sensitivity values</span><span>✦ Server-side checks</span><span>✦ Drag technique guide</span></div></div>
+
+<section class="s" id="how"><div class="wrap"><p class="eyebrow rv">How it works</p><h2 class="rv">Three steps to your profile</h2>
+<div class="steps">
+<article class="card tilt rv"><span class="n">01</span><h3>Join</h3><p class="muted">Join the WhatsApp and Telegram channels. The verification code is posted there.</p></article>
+<article class="card tilt rv"><span class="n">02</span><h3>Share</h3><p class="muted">Share the ZERX XIT invite on WhatsApp five times to friends or groups.</p></article>
+<article class="card tilt rv"><span class="n">03</span><h3>Verify</h3><p class="muted">Enter the code from the channels. Your values are calculated and the downloads unlock.</p></article>
+</div></div></section>
+
+<section class="s" id="drag"><div class="wrap"><p class="eyebrow rv">Drag technique</p><h2 class="rv">Master your drag. Improve your control.</h2>
+<p class="muted lead2 rv">The technique takes practice and feels different on every device and setting. Treat a high headshot rate as a goal to work toward, not a promised result.</p>
+<div class="split rv"><svg viewBox="0 0 220 280" role="img" aria-label="Finger drag path moving upward from the lower body toward the head" class="fig"><use href="#ffchar" x="-8" y="-6" width="230" height="288"/><path d="M186 236C186 160 186 100 186 58" stroke="#ececec" stroke-width="3" fill="none" stroke-dasharray="6 6"/><path d="M178 70l8-14 8 14" stroke="#ececec" stroke-width="3" fill="none"/><circle cx="186" cy="240" r="7" fill="#ececec"/></svg>
+<ol class="tl"><li><b>Starting position</b><span>Keep your thumb relaxed on the screen.</span></li><li><b>Start low</b><span>Begin the drag near the lower body or legs.</span></li><li><b>Move up</b><span>One controlled upward motion.</span></li><li><b>Watch the crosshair</b><span>See how it travels with your finger.</span></li><li><b>Repeat</b><span>Consistency and timing come from practice.</span></li><li><b>Adjust</b><span>Tune sensitivity to your comfort and device response.</span></li></ol></div></div></section>
+
+<section class="s" id="downloads"><div class="wrap"><p class="eyebrow rv">Downloads</p><h2 class="rv">ZERX Nebula and drag files</h2>
+<p class="muted lead2 rv">Published by the admin and unlocked after you generate your sensitivity. Check the version and SHA-256 before installing.</p>
+<div class="dl" id="dl"></div></div></section>
+
+<section class="s" id="faq"><div class="wrap"><p class="eyebrow rv">Before you start</p><h2 class="rv">Read this first</h2><div class="faq rv">
+<details><summary>Will this guarantee headshots?</summary><p>No. It gives you a starting profile. Results depend on your device, settings and practice.</p></details>
+<details><summary>What if my phone isn’t listed?</summary><p>Use My Device for automatic detection, or type the model. Unknown phones are estimated and labelled.</p></details>
+<details><summary>Why do I verify every time?</summary><p>Each generation needs the channel code and five shares, so the invite keeps reaching new players.</p></details>
+<details><summary>Can the site confirm my shares?</summary><p>It confirms that you opened WhatsApp and came back, at a safe pace. It can’t see who received the message.</p></details>
+</div></div></section>
+
+<section class="s" id="community"><div class="wrap"><p class="eyebrow rv">Community</p><h2 class="rv">Join the channels</h2><div class="comm">
+<div class="card tilt rv"><h3>WhatsApp channel</h3><p class="muted">Updates and verification codes.</p><a class="btn light mag" id="cwa" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K">Join channel</a></div>
+<div class="card tilt rv"><h3>Telegram community</h3><p class="muted">Sensitivity talk and verification codes.</p><a class="btn light mag" id="ctg" target="_blank" rel="noopener noreferrer" href="https://t.me/zerxgaming">Join community</a></div>
+<div class="card tilt rv"><h3>Developer</h3><p class="muted">Questions or feedback for Zerx Official.</p><a class="btn mag" target="_blank" rel="noopener noreferrer" href="https://t.me/zerxofficial">Contact developer</a></div></div></div></section>
+<footer class="ft"><div class="wrap"><div class="fb2"><img src="/api/brand/logo" alt="" width="52" height="52"><div><b>ZERX XIT</b><span>Sensitivity portal</span></div></div>
+<div class="fl"><a id="ftg" target="_blank" rel="noopener noreferrer" href="https://t.me/zerxgaming">Telegram</a><a id="fwa" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K">WhatsApp</a><a id="fyt" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/@zerxgaming">YouTube</a></div>
+<div class="cp">© 2026 ZERX XIT · Developed by Zerx Official</div></div></footer>
+
+<div class="modal" id="vm" hidden><div class="mbox card" role="dialog" aria-modal="true" aria-labelledby="vt"><h2 id="vt">Verify to generate your sensitivity</h2><p class="muted">Required once per generation before your results are calculated.</p><div class="bar2"><i id="vbar"></i></div><div class="vs mono"><span>1. JOIN</span><span>2. SHARE</span><span>3. CODE</span></div><div id="vbody"></div></div></div>
+<button id="top" aria-label="Back to top"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 14V4M4 8l5-5 5 5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><div id="toast" role="status"></div>
+<script src="js/engine.js"></script><script src="js/app.js"></script></body></html>
