@@ -39,18 +39,17 @@ async function gem(key,model,prompt,ms,jsonMode=false){
  }catch(e){throw new Error(e.name==='AbortError'?'Gemini timed out':e.message)}
  finally{clearTimeout(t)}
 }
-async function aiTune(info,base){
- const data={device:info,calculatorBaseline:{General:base[0],RedDot:base[1],Scope2x:base[2],Scope4x:base[3],SniperScope:base[4],FreeLook:base[5]}};
- const prompt='You are an expert Free Fire sensitivity analyst. Generate six practical values using the supplied device information, calculator baseline, selected play style and tuning preference. This request is running on the Gemini API Free Tier: Google Search grounding is not available, so do not claim that you performed live web research, do not invent device specifications, and do not provide fake sources. Use only the supplied device facts and general knowledge. The calculator baseline is a reference, not a restriction. Apply the requested tuning preference meaningfully. Do not blindly copy the baseline or add a fixed offset to every value. Consider refresh rate, screen size, hardware tier and precision only where supplied. Do not guarantee headshots or claim settings are experimentally tested. Return ONLY JSON: {"values":[General,RedDot,Scope2x,Scope4x,SniperScope,FreeLook],"note":"brief honest explanation, max 120 characters"}. All values must be integers from 1 to 100. Keep General >= RedDot >= Scope2x >= Scope4x >= SniperScope. FreeLook is independent. INPUT DATA: '+JSON.stringify(data);
+async function aiTune(info){
+ const prompt='You are a Free Fire sensitivity profile analyst. Generate a device-aware starting profile using ONLY the device facts supplied below. Do not use or reproduce a calculator baseline or generic preset. Reason separately about General, Red Dot, 2x Scope, 4x Scope, Sniper Scope and Free Look. Consider the selected play style and tuning preference. Distinguish measured or catalogue facts from estimates and missing data. Never invent RAM, processor, GPU, refresh rate, screen size, touch sampling rate or test results. Do not claim live research or guaranteed headshots. Choose practical integer values from 1 to 200. Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent. Return ONLY JSON: {"values":[General,RedDot,Scope2x,Scope4x,SniperScope,FreeLook],"note":"brief explanation, max 140 characters"}. DEVICE DATA: '+JSON.stringify(info);
  const generated=await gem(AIK(),db.settings.ai.model,prompt,25000,true);
  const raw=generated.text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
  let o;
  try{o=JSON.parse(raw)}catch{throw new Error('Gemini returned invalid JSON')}
  if(!o||!Array.isArray(o.values)||o.values.length!==6)throw new Error('Gemini returned the wrong shape');
- const v=o.values.map(x=>{x=Number(x);if(!Number.isFinite(x))throw new Error('Gemini returned a non-number');return Math.max(1,Math.min(100,Math.round(x)))});
+ const v=o.values.map(x=>{x=Number(x);if(!Number.isFinite(x))throw new Error('Gemini returned a non-number');return Math.max(1,Math.min(200,Math.round(x)))});
  for(let i=1;i<5;i++)if(v[i]>v[i-1])v[i]=v[i-1];
- const note=str(o.note,120);
- return{vals:v,note:(note?note+' · ':'')+'Free Tier mode: live web search is unavailable.',sources:[],searchSuggestions:''};
+ const note=str(o.note,140);
+ return{vals:v,note:(note?note+' · ':'')+'Generated from supplied device data; live web research was not used.',sources:[],searchSuggestions:''};
 }
 const bump=
 k=>{const h=String(Math.floor(Date.now()/36e5)),H=db.stats.hourly;(H[h]=H[h]||{v:0,g:0,s:0,o:0})[k]++;const ks=Object.keys(H);if(ks.length>72)ks.sort().slice(0,ks.length-72).forEach(x=>delete H[x])};
@@ -168,7 +167,7 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
  if(S.ai.enabled){
   if(!AIK())throw fail(503,'Gemini API key is missing. Add it in Admin AI settings.');
   try{
-   const o=await aiTune({name:nr.name,brand:nr.brand,recognized:!!nr.known,tier:['','entry','mid','flagship'][T],refreshHz:r.hz,screenInches:r.size,pixelRatio:num(d.dpr,1,5)||null,ramGB:ram||null,cpuThreads:cores||null,gpu:str(d.gpu,80)||null,playStyle:r.style,tune:TUNE_N[tune]},r.vals.map(x=>x[1]));
+   const o=await aiTune({name:nr.name,brand:nr.brand,modelKnown:!!nr.known,detected:!!d.detected,os:str(d.os,30)||null,tier:['','entry','mid','flagship'][T],tierEvidence:nr.known?'device catalogue':(ram||cores||d.gpu?'partial browser hints':'generic default'),refreshHz:num(d.hz,30,240)||(nr.known&&!d.detected?nr.known.hz:null),refreshRateEvidence:num(d.hz,30,240)?'browser frame-rate estimate':nr.known&&!d.detected?'device catalogue':'unknown',screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),pixelRatio:num(d.dpr,1,5)||null,ramGB:ram||null,ramEvidence:ram?'browser memory hint':'unknown',logicalCpuThreadsHint:cores||null,gpu:str(d.gpu,80)||null,playStyle:r.style,tuning:TUNE_N[tune]});
    r.vals=r.vals.map((x,i)=>[x[0],o.vals[i]]);
    ai=true;note=o.note;sources=o.sources;searchSuggestions=o.searchSuggestions;db.stats.ai.ok++;
   }catch(e){
