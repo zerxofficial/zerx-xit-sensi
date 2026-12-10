@@ -87,7 +87,7 @@ const pubFiles=()=>{const o={};for(const k in db.files){const f=db.files[k];if(f
 const TUNE_N={'-2':'much lower','-1':'lower','0':'recommended','1':'higher','2':'much higher'};
 const state=(req,s)=>({opened:s.o,shares:s.sh,need:db.settings.need,verified:s.ok,gensLeft:s.gens,locked:locked(req,s),canDownload:s.gen>0,files:pubFiles(),maintenance:db.settings.maintenance,shareMessage:msgOf(req,s)});
 const admKey=t=>crypto.createHash('sha256').update(String(t)).digest('hex');function admOf(req){const t=cookies(req).zx_adm,a=t&&adm.get(admKey(t));return a&&a.exp>Date.now()?a:null}
-function needAdm(req){const a=admOf(req);if(!a)throw fail(401,'Not signed in');if(req.method!=='GET'){if(req.headers['x-csrf']!==a.csrf)throw fail(403,'Bad CSRF token');const o=req.headers.origin;if(o&&o!==origin(req))throw fail(403,'Bad origin')}return a}
+function needAdm(req,res){const a=admOf(req);if(!a)throw fail(401,'Not signed in');if(req.method!=='GET'){if(req.headers['x-csrf']!==a.csrf)throw fail(403,'Bad CSRF token');const o=req.headers.origin;if(o&&o!==origin(req))throw fail(403,'Bad origin')}a.exp=Date.now()+2592e6;sessionsDirty=true;setCookie(req,res,'zx_adm',cookies(req).zx_adm,{ss:'Strict',age:2592000});return a}
 function login(req,res){const t=rnd(32),csrf=rnd(16);adm.set(admKey(t),{csrf,exp:Date.now()+2592e6});save();setCookie(req,res,'zx_adm',t,{ss:'Strict',age:2592000});return csrf}
 const URLOK=u=>{try{return new URL(u).protocol==='https:'}catch{return false}};
 function saveUpload(req,max,magics){return new Promise((ok,no)=>{const id=rnd(12),fp=path.join(UP,id),ws=fs.createWriteStream(fp),h=crypto.createHash('sha256');let n=0,head=Buffer.alloc(0),dead=false;
@@ -111,10 +111,10 @@ if(p.startsWith('admin/')){const a=p.slice(6);
   const okU=eq(b.user||'',db.admin.user),okP=eq(hashPw(String(b.pass||'').slice(0,128),db.admin.salt),db.admin.hash);if(!(okU&&okP)){log('admin login failed');throw fail(401,'Wrong username or password')}
   return send(res,200,{ok:true,csrf:login(req,res)})}
  if(a==='logout'&&!G){adm.delete(admKey(cookies(req).zx_adm||''));save();setCookie(req,res,'zx_adm','',{ss:'Strict',age:0});return send(res,200,{ok:true})}
- needAdm(req);
+ needAdm(req,res);
  if(a==='live'&&G){const now=Date.now(),H=db.stats.hourly,cur=Math.floor(now/36e5),series=[];for(let i=23;i>=0;i--){const b=H[cur-i]||{v:0,g:0,s:0,o:0};series.push([cur-i,b.v,b.g,b.s,b.o])}
   let online=0;for(const x of sess.values())if(now-x.seen<3e5)online++;
-  return send(res,200,{now,online,series,gens:db.gens.slice(-14).reverse(),log:db.log.slice(-14).reverse(),stats:{sessions:db.stats.sessions,shares:db.stats.shares,verified:db.stats.verified,badCodes:db.stats.badCodes,generations:db.stats.generations,dl:db.stats.dl,ai:db.stats.ai}})}
+  return send(res,200,{now,online,series,gens:db.gens.slice(-100).reverse(),log:db.log.slice(-14).reverse(),stats:db.stats})}
  if(a==='device'&&!G){const b=await jbody(req),brand=str(b.brand,30),model=str(b.model,50);if(!brand||!model)throw fail(400,'Brand and model are required');
   const d={id:/^[a-f0-9]{8,24}$/.test(b.id||'')?b.id:rnd(6),brand,model,cpu:str(b.cpu,40),gpu:str(b.gpu,40),ram:str(b.ram,12),os:str(b.os,20),hz:Math.round(num(b.hz,30,240))||60,perf:Math.round(num(b.perf,0,100)),gam:Math.round(num(b.gam,0,100)),sz:+(num(b.sz,3,9)||6.5).toFixed(2)};
   const i=db.devices.findIndex(x=>x.id===d.id||(x.brand.toLowerCase()===brand.toLowerCase()&&x.model.toLowerCase()===model.toLowerCase()));if(i>=0)db.devices[i]=Object.assign(d,{id:db.devices[i].id});else{if(db.devices.length>=500)throw fail(400,'Device limit reached (500)');db.devices.push(d)}

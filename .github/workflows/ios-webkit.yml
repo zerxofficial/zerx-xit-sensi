@@ -1,0 +1,38 @@
+name: iOS Safari WebKit smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'server.js'
+      - 'tests/ios-webkit-smoke.cjs'
+      - '.github/workflows/ios-webkit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webkit-mobile-smoke:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright
+        run: npm install --no-save playwright
+
+      - name: Install WebKit
+        run: npx playwright install webkit
+
+      - name: Test the live site in WebKit
+        env:
+          BASE_URL: https://zerx-xit-sensi.onrender.com
+        run: node tests/ios-webkit-smoke.cjs

@@ -7,7 +7,7 @@ let csrf='',D=null,LV=null,page='dash',poll=0,tt,devQ='',genQ='',editId='';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
 async function A(p,b,raw){const o={method:b===undefined?'GET':'POST',credentials:'same-origin',headers:{}};if(csrf)o.headers['X-CSRF']=csrf;
  if(b!==undefined){if(raw){o.body=b;o.headers['Content-Type']='application/octet-stream'}else{o.body=JSON.stringify(b);o.headers['Content-Type']='application/json'}}
- const r=await fetch('/api/admin/'+p,o);let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(j.error||'Request failed');return j}
+ const r=await fetch('/api/admin/'+p,o);let j={};try{j=await r.json()}catch{}if(!r.ok){const e=new Error(j.error||'Request failed');e.status=r.status;throw e}return j}
 const IC={grid:'M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 14h8v7H3z',target:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8zM12 1v4M12 19v4M1 12h4M19 12h4',phone:'M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zM11 18h2',shield:'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z',mega:'M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1zM15 8a5 5 0 010 8M18 5a9 9 0 010 14',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',upload:'M12 15V3M7 8l5-5 5 5M4 17v4h16v-4',spark:'M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z',sliders:'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M14 4v4M8 10v4M16 16v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',out:'M9 4H4v16h5M15 8l5 4-5 4M20 12H9',menu:'M4 7h16M4 12h16M4 17h16',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',link:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1'};
 const ico=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const N=n=>(+n||0).toLocaleString('en-US'),ago=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1e3));return s<60?s+'s ago':s<3600?Math.round(s/60)+'m ago':s<86400?Math.round(s/3600)+'h ago':Math.round(s/86400)+'d ago'};
@@ -65,7 +65,7 @@ dash(){const s=D.stats,S=LV?LV.series:Array.from({length:24},()=>[0,0,0,0,0]),su
  return`<div class="tiles"><div class="tile hot"><i>Online now</i><b>${N(LV?LV.online:0)}</b><small>Active in the last 5 minutes</small></div>
  <div class="tile"><i>Visitors · 24h</i><b>${N(sum(1))}</b>${spark(S,1)}</div><div class="tile"><i>Generations · 24h</i><b>${N(sum(2))}</b>${spark(S,2)}</div><div class="tile"><i>Verified · 24h</i><b>${N(sum(4))}</b>${spark(S,4)}</div></div>
  <div class="card"><h2>Last 24 hours<em>${LV?'Updated '+ago(LV.now):''}</em></h2>${chart(S)}</div>
- <div class="g2" style="margin-top:14px"><div class="card"><h2>Live generations</h2><div class="feed">${(LV?LV.gens:D.gens.slice(0,10)).map(g=>`<div><b>${esc(g.d)}${g.ai?'<span class="badge">AI</span>':''}</b><em>${ago(g.t)}</em><small>${esc(g.ps)} · G ${g.g} · R ${g.redDot??'—'} · 2x ${g.scope2x??'—'} · 4x ${g.scope4x??'—'} · S ${g.sniper??'—'} · FL ${g.freeLook??'—'} · Fire ${g.fire??'—'}</small><small>${esc(g.model|| (g.ai?'Gemini':'Engine'))} · ${esc(g.tuning||'—')} · ${esc(g.researchStatus||'not recorded')} · ${esc(g.confidence||'—')}</small></div>`).join('')||'<div class="empty">Waiting for the first generation</div>'}</div></div>
+ <div class="g2" style="margin-top:14px"><div class="card"><h2>Live generations</h2><div class="feed">${(LV?LV.gens.slice(0,14):D.gens.slice(0,10)).map(g=>`<div><b>${esc(g.d)}${g.ai?'<span class="badge">AI</span>':''}</b><em>${ago(g.t)}</em><small>${esc(g.ps)} · G ${g.g} · R ${g.redDot??'—'} · 2x ${g.scope2x??'—'} · 4x ${g.scope4x??'—'} · S ${g.sniper??'—'} · FL ${g.freeLook??'—'} · Fire ${g.fire??'—'}</small><small>${esc(g.model|| (g.ai?'Gemini':'Engine'))} · ${esc(g.tuning||'—')} · ${esc(g.researchStatus||'not recorded')} · ${esc(g.confidence||'—')}</small></div>`).join('')||'<div class="empty">Waiting for the first generation</div>'}</div></div>
  <div class="card"><h2>Funnel · all time</h2>${bars(fun)}<h2 style="margin-top:22px">Top devices</h2>${bars(dv,1)}</div></div>
  <div class="tiles" style="margin-top:14px"><div class="tile"><i>Wrong codes</i><b>${N(st.badCodes)}</b></div><div class="tile"><i>Restricted</i><b>${N(D.locks.length)}</b><small>devices locked now</small></div><div class="tile"><i>Downloads</i><b>${N(st.dl.app+st.dl.drag)}</b><small>${N(st.dl.app)} app · ${N(st.dl.drag)} drag</small></div><div class="tile"><i>AI generations</i><b>${N(ai.ok)}</b><small>${N(ai.fail)} AI requests failed</small></div></div>
  <div class="card"><h2>Recent activity</h2><div class="feed">${(LV?LV.log:D.log).map(l=>`<div><b>${esc(l.e)}</b><em>${ago(l.t)}</em><small>${esc(l.d||'')}</small><small></small></div>`).join('')||'<div class="empty">No activity yet</div>'}</div></div>
@@ -73,7 +73,7 @@ dash(){const s=D.stats,S=LV?LV.series:Array.from({length:24},()=>[0,0,0,0,0]),su
 sensi(){const s=D.stats,G=D.gens,qq=genQ.toLowerCase(),rows=G.filter(g=>!qq||(g.d+' '+g.ps+' '+g.b).toLowerCase().includes(qq)),stl=Object.entries(s.styles||{}).sort((a,b)=>b[1]-a[1]),dv=Object.entries(s.devices).sort((a,b)=>b[1]-a[1]).slice(0,10),ai=s.ai||{ok:0,fail:0};
  return`<div class="tiles"><div class="tile"><i>Total generations</i><b>${N(s.generations)}</b></div><div class="tile"><i>Unique devices</i><b>${N(Object.keys(s.devices).length)}</b></div><div class="tile"><i>Top style</i><b style="font-size:22px;line-height:1.2">${stl[0]?esc(stl[0][0]):'—'}</b></div><div class="tile"><i>AI optimized</i><b>${s.generations?Math.round(ai.ok/s.generations*100):0}%</b><small>${N(ai.ok)} of ${N(s.generations)}</small></div></div>
  <div class="g2 eq"><div class="card"><h2>Play style breakdown</h2>${bars(stl,1)}</div><div class="card"><h2>Top devices</h2>${bars(dv)}</div></div>
- <div class="card" style="margin-top:14px"><h2>Recent generations<em>${rows.length} shown</em></h2><div class="row" style="margin-bottom:12px"><input class="q fx" id="gq" style="margin:0" placeholder="Filter by device, brand or style" value="${esc(genQ)}"><button class="btn" data-a="csv">Export CSV</button></div>
+ <div class="card" style="margin-top:14px"><h2>Recent generations<em id="gcount">${rows.length} shown</em></h2><div class="row" style="margin-bottom:12px"><input class="q fx" id="gq" style="margin:0" placeholder="Filter by device, brand or style" value="${esc(genQ)}"><button class="btn" data-a="csv">Export CSV</button></div>
  <div class="tw"><table class="tbl"><thead><tr><th>Time</th><th>Device</th><th>Style</th><th>General</th><th>Red Dot</th><th>2x</th><th>4x</th><th>Sniper</th><th>Free Look</th><th>Fire</th><th>Hz</th><th>Source</th></tr></thead><tbody id="gt">${gtRows(rows)}</tbody></table></div></div>`},
 dev(){const L=D.devices,q=devQ.toLowerCase(),rows=L.filter(d=>!q||(d.brand+' '+d.model).toLowerCase().includes(q)),e=L.find(d=>d.id===editId)||{brand:'',model:'',cpu:'',gpu:'',ram:'',os:'',hz:60,sz:6.5,perf:50,gam:50};
  return`<div class="card"><h2>${editId?'Edit device':'Add a device'}<em id="tr">${tierOf(e.gam)}</em></h2><div class="f c2">${fld('dvb','Brand',e.brand,'text','maxlength="30" placeholder="Vivo"')}${fld('dvm','Model',e.model,'text','maxlength="50" placeholder="Y21"')}${fld('dvc','Processor',e.cpu,'text','maxlength="40" placeholder="Snapdragon 8 Elite"')}${fld('dvg','GPU',e.gpu,'text','maxlength="40" placeholder="Adreno 830"')}${fld('dvr','RAM',e.ram,'text','maxlength="12" placeholder="12GB"')}${fld('dvo','Operating system',e.os,'text','maxlength="20" placeholder="Android 15"')}${fld('dvh','Refresh rate (Hz)',e.hz,'number','min="30" max="240"')}${fld('dvs','Screen size (inches)',e.sz,'number','min="3" max="9" step="0.1"')}
@@ -144,7 +144,42 @@ function onInput(e){const t=e.target;
  if(t.type==='range'){t.nextElementSibling.textContent=t.value;if(t.id==='dvq')$('#tr').textContent=tierOf(+t.value)}
  if(t.id==='rc2'){const c=t.value.replace(/[^A-Za-z0-9]/g,'').slice(0,8)||'zerx';$('#rl').value=location.origin+'/?ref='+c}}
 /* ---------------- live polling ---------------- */
-async function live(){if(document.hidden||!csrf)return;try{LV=await A('live');if(page==='dash'){const m=$('#main');if(m&&!m.querySelector('input:focus')){const y=scrollY;m.innerHTML=head(`<div class="live" id="lv"><i></i><span id="lvt">LIVE</span></div>`)+PAGES.dash();scrollTo(0,y)}}liveBadge()}catch(x){}}
+async function live(){
+ if(document.hidden||!csrf)return;
+ try{
+  LV=await A('live');
+  if(D&&LV.stats){D.stats=LV.stats;D.gens=LV.gens||D.gens}
+  if(page==='dash'){
+   const m=$('#main');
+   if(m&&!m.querySelector('input:focus')){
+    const y=scrollY;
+    m.innerHTML=head(`<div class="live" id="lv"><i></i><span id="lvt">LIVE</span></div>`)+PAGES.dash();
+    scrollTo(0,y)
+   }
+  }else if(page==='sensi'&&D){
+   const m=$('#main'),focused=m&&m.querySelector('input:focus');
+   if(m&&!focused){
+    const y=scrollY;
+    draw();
+    scrollTo(0,y)
+   }else if(m){
+    const q=genQ.toLowerCase();
+    const rows=D.gens.filter(g=>!q||(g.d+' '+g.ps+' '+g.b).toLowerCase().includes(q));
+    const table=$('#gt'),count=$('#gcount');
+    if(table)table.innerHTML=gtRows(rows);
+    if(count)count.textContent=rows.length+' shown'
+   }
+  }
+  liveBadge()
+ }catch(x){
+  if(x.status===401){
+   clearInterval(poll);
+   poll=0;
+   csrf='';
+   boot()
+  }
+ }
+}
 async function start(){D=null;app().innerHTML='<div class="lg"><div class="skel" style="width:min(80vw,420px)"></div></div>';await reload();LV=null;shell();await live();clearInterval(poll);poll=setInterval(live,5000)}
 async function boot(){try{const s=await A('status');if(s.authed){csrf=s.csrf;return start()}login(s.setup,s.needsToken)}catch(x){app().innerHTML='<div class="lg"><h1>ZERX XIT</h1><div class="sub">CANNOT REACH SERVER</div></div>'}}
 boot()})();
