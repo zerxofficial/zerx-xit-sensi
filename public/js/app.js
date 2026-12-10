@@ -138,7 +138,7 @@ function drawDl(){const f=st.files||{},can=st.canDownload,card=(k,t,d)=>{const x
 return`<div class="card tilt"><h3>${esc(x.name)}</h3><p class="muted">${d}</p><div><span class="tag on">v${esc(x.version)}</span><span class="tag">${sz(x.size)}</span><span class="tag">${new Date(x.updated).toLocaleDateString()}</span></div>${x.notes?`<p class="muted">${esc(x.notes)}</p>`:''}<div class="hash">SHA-256 ${esc(x.sha256)}</div>${can?`<a class="btn light" href="/api/download/${k}">Download</a>`:`<a class="btn" href="#generator">Generate to unlock</a>`}</div>`};
 $('#dl').innerHTML=card('app','ZERX Nebula','Android companion package for setup and device guidance.')+card('drag','Drag files','Practice files for the drag technique.')}
 async function refresh(){try{st=await api('state');$('#maint').hidden=!st.maintenance;drawDl()}catch{}}
-function showRes(r){S.res=r;const x=r.result;$('#rows').innerHTML=x.vals.map(([n,v])=>`<div class="r"><span>${n}</span><span class="v">${v}</span><button class="copy" data-v="${v}" aria-label="Copy ${n}">Copy</button></div>`).join('');
+function showRes(r){S.res=r;const x=r.result;$('#rows').innerHTML=x.vals.map(([n,v],i)=>i===6?`<div class="r" style="flex-wrap:wrap"><span>${n}</span><span class="v" id="fireValue">${v}</span><input id="fireSlider" type="range" min="1" max="100" value="${v}" style="width:100%;max-width:220px;accent-color:var(--accent)" aria-label="Adjust Fire Button Size"></div>`:`<div class="r"><span>${n}</span><span class="v">${v}</span><button class="copy" data-v="${v}" aria-label="Copy ${n}">Copy</button></div>`).join('');
 $('#meta').innerHTML=`<p><span class="tag on">${esc(r.device.name)}</span><span class="tag ${r.device.known?'on':''}">${r.device.known?'Recognized model':'Estimated specs'}</span><span class="tag">${esc(x.style)}</span><span class="tag">${x.hz} Hz</span><span class="tag">Server calculated</span>${x.ai?'<span class="tag on">AI optimized</span>':''}</p>`;
 const why=$('#why');
 why.textContent='Your personalized sensitivity starting profile, calculated from '+(['','entry-level','mid-range','flagship'][x.tier])+' hardware, '+x.hz+' Hz and the '+x.style+' style. Fine-tune each value in training mode. Not a guaranteed result.'+(x.ai?' Refined by Gemini AI'+(x.note?': '+x.note:'.'):'');
@@ -159,6 +159,7 @@ if(x.ai&&Array.isArray(x.sources)&&x.sources.length){
 }
 go(4)}
 $('#rows').onclick=e=>{const v=e.target.dataset.v;if(v)copy(v,'Copied '+v)};
+$('#rows').oninput=e=>{if(e.target.id==='fireSlider'){const v=Number(e.target.value);S.res.result.fire=v;S.res.result.vals[6][1]=v;$('#fireValue').textContent=v}};
 $('#cpall').onclick=()=>copy(S.res.device.name+' · '+S.res.result.style+'\n'+S.res.result.vals.map(x=>x[0]+': '+x[1]).join('\n'),'Profile copied');
 $('#again').onclick=()=>go(1);
 async function startGenerate(){await refresh();if(st.maintenance)return toast('Generation is paused for maintenance');st.verified?doGenerate():openV()}

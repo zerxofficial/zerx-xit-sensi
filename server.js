@@ -40,16 +40,17 @@ async function gem(key,model,prompt,ms,jsonMode=false){
  finally{clearTimeout(t)}
 }
 async function aiTune(info){
- const prompt='You are a Free Fire sensitivity profile analyst. Generate a device-aware starting profile using ONLY the device facts supplied below. Do not use or reproduce a calculator baseline or generic preset. Reason separately about General, Red Dot, 2x Scope, 4x Scope, Sniper Scope and Free Look. Consider the selected play style and tuning preference. Distinguish measured or catalogue facts from estimates and missing data. Never invent RAM, processor, GPU, refresh rate, screen size, touch sampling rate or test results. Do not claim live research or guaranteed headshots. Choose practical integer values from 1 to 200. Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent. Return ONLY JSON: {"values":[General,RedDot,Scope2x,Scope4x,SniperScope,FreeLook],"note":"brief explanation, max 140 characters"}. DEVICE DATA: '+JSON.stringify(info);
+ const prompt='You are a Free Fire sensitivity profile analyst. Generate a device-aware starting profile using ONLY the device facts supplied below. Do not use or reproduce a calculator baseline or generic preset. Reason separately about General, Red Dot, 2x Scope, 4x Scope, Sniper Scope and Free Look. Also generate an independent Fire Button Size from 1 to 100. Consider the selected play style and tuning preference. Distinguish measured or catalogue facts from estimates and missing data. Never invent RAM, processor, GPU, refresh rate, screen size, touch sampling rate or test results. Do not claim live research or guaranteed headshots. Choose practical integer values from 1 to 200. Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent. Return ONLY JSON: {"values":[General,RedDot,Scope2x,Scope4x,SniperScope,FreeLook],"fire":50,"note":"brief explanation, max 140 characters"}. DEVICE DATA: '+JSON.stringify(info);
  const generated=await gem(AIK(),db.settings.ai.model,prompt,25000,true);
  const raw=generated.text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
  let o;
  try{o=JSON.parse(raw)}catch{throw new Error('Gemini returned invalid JSON')}
- if(!o||!Array.isArray(o.values)||o.values.length!==6)throw new Error('Gemini returned the wrong shape');
+ if(!o||!Array.isArray(o.values)||o.values.length!==6||!Number.isFinite(Number(o.fire)))throw new Error('Gemini returned the wrong shape');
  const v=o.values.map(x=>{x=Number(x);if(!Number.isFinite(x))throw new Error('Gemini returned a non-number');return Math.max(1,Math.min(200,Math.round(x)))});
  for(let i=1;i<5;i++)if(v[i]>v[i-1])v[i]=v[i-1];
+ const fire=Math.max(1,Math.min(100,Math.round(Number(o.fire))));
  const note=str(o.note,140);
- return{vals:v,note:(note?note+' · ':'')+'Generated from supplied device data; live web research was not used.',sources:[],searchSuggestions:''};
+ return{vals:v,fire,note:(note?note+' · ':'')+'Generated from supplied device data; live web research was not used.',sources:[],searchSuggestions:''};
 }
 const bump=
 k=>{const h=String(Math.floor(Date.now()/36e5)),H=db.stats.hourly;(H[h]=H[h]||{v:0,g:0,s:0,o:0})[k]++;const ks=Object.keys(H);if(ks.length>72)ks.sort().slice(0,ks.length-72).forEach(x=>delete H[x])};
@@ -163,12 +164,12 @@ if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked
 if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
  const nr=ZX.normalize(name),ram=num(d.ram,0,64),cores=num(d.cores,0,64),T=ZX.tier(nr,ram,cores,str(d.gpu,120)),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
  const hz=nr.known&&!d.detected?nr.known.hz:num(d.hz,30,240),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:nr.known?nr.known.sz:num(d.size,4,9),dpr:num(d.dpr,1,5),ps,tune});
- let ai=false,note='',sources=[],searchSuggestions='';
+ let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
  if(S.ai.enabled){
   if(!AIK())throw fail(503,'Gemini API key is missing. Add it in Admin AI settings.');
   try{
    const o=await aiTune({name:nr.name,brand:nr.brand,modelKnown:!!nr.known,detected:!!d.detected,os:str(d.os,30)||null,tier:['','entry','mid','flagship'][T],tierEvidence:nr.known?'device catalogue':(ram||cores||d.gpu?'partial browser hints':'generic default'),refreshHz:num(d.hz,30,240)||(nr.known&&!d.detected?nr.known.hz:null),refreshRateEvidence:num(d.hz,30,240)?'browser frame-rate estimate':nr.known&&!d.detected?'device catalogue':'unknown',screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),pixelRatio:num(d.dpr,1,5)||null,ramGB:ram||null,ramEvidence:ram?'browser memory hint':'unknown',logicalCpuThreadsHint:cores||null,gpu:str(d.gpu,80)||null,playStyle:r.style,tuning:TUNE_N[tune]});
-   r.vals=r.vals.map((x,i)=>[x[0],o.vals[i]]);
+   r.vals=r.vals.map((x,i)=>[x[0],o.vals[i]]);fire=o.fire;
    ai=true;note=o.note;sources=o.sources;searchSuggestions=o.searchSuggestions;db.stats.ai.ok++;
   }catch(e){
    db.stats.ai.fail++;
@@ -176,7 +177,8 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
    throw fail(502,'Gemini generation failed: '+String(e.message).slice(0,280));
   }
 }
-s.gens--;s.gen++;if(!s.gens){s.ok=false;s.sh=0}db.stats.generations++;bump('g');const dk=nr.name.slice(0,60);db.stats.styles[r.style]=(db.stats.styles[r.style]||0)+1;db.gens.push({t:Date.now(),d:dk,b:nr.brand,ps:r.style,g:r.vals[0][1],ai,tier:T,hz:r.hz});if(db.gens.length>100)db.gens.shift();if(db.stats.devices[dk]||Object.keys(db.stats.devices).length<300)db.stats.devices[dk]=(db.stats.devices[dk]||0)+1;log('generation',dk);save();
+r.fire=fire;r.vals.push(['Fire Button Size',fire]);
+s.gens--;s.gen++;if(!s.gens){s.ok=false;s.sh=0}db.stats.generations++;bump('g');const dk=nr.name.slice(0,60);db.stats.styles[r.style]=(db.stats.styles[r.style]||0)+1;db.gens.push({t:Date.now(),d:dk,b:nr.brand,ps:r.style,g:r.vals[0][1],redDot:r.vals[1][1],scope2x:r.vals[2][1],scope4x:r.vals[3][1],sniper:r.vals[4][1],freeLook:r.vals[5][1],fire,ai,model:ai?S.ai.model:'built-in-engine',tuning:TUNE_N[tune],researchStatus:sources.length?'reported':'not_used',researchSources:sources,tier:T,hz:r.hz,confidence:nr.known?'catalogue':(ram||cores||d.gpu?'partial':'limited'),signals:{detected:!!d.detected,os:str(d.os,30)||'',ramGBHint:ram||null,cpuThreadsHint:cores||null,gpuHint:str(d.gpu,80)||'',refreshHzHint:num(d.hz,30,240)||null,screenInchesHint:num(d.size,4,9)||null,pixelRatioHint:num(d.dpr,1,5)||null}});if(db.gens.length>100)db.gens.shift();if(db.stats.devices[dk]||Object.keys(db.stats.devices).length<300)db.stats.devices[dk]=(db.stats.devices[dk]||0)+1;log('generation',dk);save();
  return send(res,200,{result:Object.assign(r,{ai,note,sources,searchSuggestions}),device:{name:nr.name,brand:nr.brand,known:!!nr.known},state:state(req,s)})}
 throw fail(404,'Not found')}
 http.createServer(async(req,res)=>{hdrs(req,res);try{const u=new URL(req.url,'http://x');
