@@ -177,7 +177,7 @@ $('#vbody').innerHTML=h;const c=$('#vc');if(c)c.focus()}
 vm.onclick=async e=>{if(e.target===vm)return closeV();const ch=e.target.closest('[data-ch]');if(ch){try{st=await api('open',{ch:ch.dataset.ch});vr()}catch(x){toast(x.message)}return}
 const a=e.target.dataset.a;if(!a)return;err='';
 try{if(a==='close')closeV();else if(a==='to2')vr();
-else if(a==='share'){const startedAt=Date.now(),shareText=(st&&st.shareMessage)||msg;if(typeof navigator.share==='function'&&shareText){const shareTask=navigator.share({title:'ZERX XIT',text:shareText});const startTask=api('share/start',{});try{const r=await startTask;msg=r.message;pend=1;pendAt=startedAt;vr();await shareTask;const wait=Math.max(0,3000-(Date.now()-pendAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));await confirmShare()}catch(x){pend=0;err=x&&x.name==='AbortError'?'Share cancelled. No share was counted.':x.message;vr()}}else{const r=await api('share/start',{});msg=r.message;pend=1;pendAt=startedAt;const u='https://wa.me/?text='+encodeURIComponent(msg);if(!window.open(u,'_blank','noopener'))location.href=u;vr()}}
+else if(a==='share'){const r=await api('share/start',{});msg=r.message;pend=1;pendAt=Date.now();vr();location.href='whatsapp://send?text='+encodeURIComponent(msg)}
 else if(a==='cpmsg')copy(msg,'Message copied');
 else if(a==='ver'){try{st=await api('verify',{code:$('#vc').value});closeV();doGenerate()}catch(x){err=x.message;if(x.status===423)st.locked=true;vr()}}}catch(x){err=x.message;vr()}};
 vm.onkeydown=e=>{if(e.key==='Escape')closeV();if(e.key==='Enter'&&e.target.id==='vc')vm.querySelector('[data-a=ver]').click()};
