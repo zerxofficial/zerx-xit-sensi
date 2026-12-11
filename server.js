@@ -1,21 +1,52 @@
 'use strict';
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),ZX=require('./public/js/engine.js');
-const PORT=+process.env.PORT||3000,DATA=process.env.DATA_DIR||path.join(__dirname,'data'),UP=path.join(DATA,'uploads'),PUB=path.join(__dirname,'public');
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),os=require('os'),ZX=require('./public/js/engine.js');
+const {Pool}=require('pg');
+const {S3Client,PutObjectCommand,GetObjectCommand,DeleteObjectCommand}=require('@aws-sdk/client-s3');
+const PORT=+process.env.PORT||3000,DATA=process.env.DATA_DIR||path.join(os.tmpdir(),'zerx-xit'),UP=path.join(DATA,'uploads'),PUB=path.join(__dirname,'public');
 const TRUST=process.env.TRUST_PROXY==='1',SETUP_TOKEN=process.env.SETUP_TOKEN||'',MAXUP=(+process.env.MAX_UPLOAD_MB||150)*1048576;
 fs.mkdirSync(UP,{recursive:true});
-const DBF=path.join(DATA,'db.json'),rnd=n=>crypto.randomBytes(n).toString('hex');
+const rnd=n=>crypto.randomBytes(n).toString('hex');
 const DEFAULT_AD='🔥 ZERX XIT SENSI — YOUR FREE FIRE SENSITIVITY TOOL\n\nNeed a sensitivity setup tailored to your device?\n\n🎯 Generate a personalized Free Fire sensitivity profile.\n📱 Get the ZERX Android APK.\n⚡ Get the drag practice file to help improve your drag control and headshot consistency.\n\n📢 JOIN OUR WHATSAPP CHANNEL: the\nhttps://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K\n\n🌐 GENERATE YOUR PROFILE:\nhttps://zerx-xit-sensi.onrender.com/\n\n🚀 Generate. Practice. Improve.\n\nZERX XIT — Built for better gameplay.';
 const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:DEFAULT_AD,code:'ZERX FOR 2027',need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
-let db=DEF();try{const o=JSON.parse(fs.readFileSync(DBF,'utf8'));db=Object.assign(DEF(),o,{settings:Object.assign(DEF().settings,o.settings),stats:Object.assign(DEF().stats,o.stats)})}catch{}
+let db=DEF();
 db.sensiProfiles=db.sensiProfiles||{};
-if(db.settings.ai&&db.settings.ai.model==='gemini-2.5-flash')db.settings.ai.model='gemini-3.5-flash-lite';
-let persistState=()=>{};const save=()=>{persistState();const t=DBF+'.tmp';fs.writeFileSync(t,JSON.stringify(db));fs.renameSync(t,DBF)};save();
+let persistState=()=>{};
+let writeQueue=Promise.resolve();
+const pool=new Pool({connectionString:process.env.DATABASE_URL,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:15000});
+const s3=new S3Client({
+ region:process.env.AWS_REGION,
+ endpoint:process.env.AWS_ENDPOINT_URL_S3,
+ forcePathStyle:true,
+ credentials:{accessKeyId:process.env.AWS_ACCESS_KEY_ID,secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY}
+});
+const BUCKET=process.env.S3_BUCKET;
+const save=()=>{
+ persistState();
+ const payload=JSON.stringify(db);
+ writeQueue=writeQueue.catch(()=>{}).then(()=>pool.query(
+  'INSERT INTO public.zerx_app_state (id,payload,updated_at,version) VALUES ($1,$2::jsonb,now(),1) ON CONFLICT (id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=now(),version=public.zerx_app_state.version+1',
+  ['main',payload]
+ ));
+ return writeQueue;
+};
+const putObject=async(key,file,mime)=>s3.send(new PutObjectCommand({Bucket:BUCKET,Key:key,Body:fs.createReadStream(file),ContentType:mime||'application/octet-stream'}));
+const getObject=key=>s3.send(new GetObjectCommand({Bucket:BUCKET,Key:key}));
+const deleteObject=key=>key?s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key})).catch(e=>console.error('S3 delete failed:',e.message)):Promise.resolve();
+const normalizeDb=o=>{
+ const d=DEF();
+ const x=Object.assign(d,o||{});
+ x.settings=Object.assign(d.settings,(o&&o.settings)||{});
+ x.stats=Object.assign(d.stats,(o&&o.stats)||{});
+ x.stats.dl=Object.assign(d.stats.dl,(x.stats&&x.stats.dl)||{});
+ x.stats.devices=x.stats.devices||{};x.stats.ai=Object.assign(d.stats.ai,(x.stats&&x.stats.ai)||{});
+ x.stats.hourly=x.stats.hourly||{};x.stats.styles=x.stats.styles||{};x.stats.refs=x.stats.refs||{};
+ x.files=x.files||{};x.brand=x.brand||{};x.secret=x.secret||{};x.locks=x.locks||{};
+ x.devices=x.devices||[];x.gens=x.gens||[];x.log=x.log||[];x.sensiProfiles=x.sensiProfiles||{};
+ x.deviceSessions=x.deviceSessions||{};x.adminSessions=x.adminSessions||{};
+ return x;
+};
 const log=(e,d)=>{db.log.push({t:Date.now(),e,d:d||''});if(db.log.length>40)db.log.shift()};
 const LEGACY_AD='Free Fire sensitivity generator + drag files. Generate your personalized sensitivity and download the ZERX tools: {link}';
-let settingsMigrated=false;
-if(!db.settings.codeMigration2027){db.settings.code='ZERX FOR 2027';db.settings.codeMigration2027=true;settingsMigrated=true}
-if(db.settings.adText===LEGACY_AD){db.settings.adText=DEFAULT_AD;settingsMigrated=true}
-if(settingsMigrated)save();
 
 /* ---- Gemini: key is kept server-side only. GEMINI_API_KEY env wins; SECRET_KEY env encrypts a key saved from the admin panel ---- */
 const SK=process.env.SECRET_KEY?crypto.scryptSync(process.env.SECRET_KEY,'zx-secret-v1',32):null;
@@ -230,7 +261,10 @@ const cookies=r=>Object.fromEntries((r.headers.cookie||'').split(';').map(c=>c.t
 function setCookie(req,res,n,v,o){const p=res.getHeader('Set-Cookie')||[];res.setHeader('Set-Cookie',[].concat(p,`${n}=${v}; Path=/; HttpOnly; SameSite=${o.ss}; Max-Age=${o.age}${https_(req)?'; Secure':''}`))}
 function hdrs(req,res){res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
 res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');res.setHeader('Cross-Origin-Opener-Policy','same-origin');if(https_(req))res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains')}
-const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
+const send=async(res,c,o)=>{
+ try{await writeQueue}catch(e){console.error('Postgres save failed:',e.message);if(!res.headersSent){res.writeHead(503,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({error:'Persistent storage is temporarily unavailable. Please retry.'}));}return}
+ if(!res.headersSent){res.writeHead(c,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
+};
 const fail=(c,m,d)=>Object.assign(new Error(m),{code:c,data:d});
 const jbody=req=>new Promise((ok,no)=>{let b=[],n=0;req.on('data',c=>{n+=c.length;if(n>20000){no(fail(413,'Request too large'));req.destroy()}else b.push(c)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(b).toString()||'{}'))}catch{no(fail(400,'Invalid JSON'))}})});
 const str=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -252,7 +286,7 @@ function saveUpload(req,max,magics){return new Promise((ok,no)=>{const id=rnd(12
 const bad=m=>{if(dead)return;dead=true;req.unpipe(ws);ws.destroy();fs.unlink(fp,()=>{});no(fail(400,m))};
 req.on('data',c=>{if(dead)return;n+=c.length;if(head.length<4)head=Buffer.concat([head,c]).subarray(0,4);if(n>max)return bad('File too large');h.update(c)});
 req.on('error',()=>bad('Upload failed'));req.pipe(ws);
-ws.on('finish',()=>{if(dead)return;if(n<4||!magics.some(m=>head.toString('hex').startsWith(m)))return bad('Unsupported file type');ok({id,size:n,sha256:h.digest('hex'),head:head.toString('hex')})})})}
+ws.on('finish',async()=>{if(dead)return;if(n<4||!magics.some(m=>head.toString('hex').startsWith(m)))return bad('Unsupported file type');try{const storageKey='uploads/'+id;await putObject(storageKey,fp);fs.unlink(fp,()=>{});ok({id,size:n,sha256:h.digest('hex'),head:head.toString('hex'),storageKey})}catch(e){fs.unlink(fp,()=>{});no(fail(503,'Object storage upload failed'))}})})}
 const MT={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'};
 function serve(req,res,p){if(p==='/admin'||p==='/admin/')p='/admin/index.html';if(p==='/')p='/index.html';let fp;try{fp=path.normalize(path.join(PUB,decodeURIComponent(p)))}catch{fp=''}
 if(!fp.startsWith(PUB+path.sep))return send(res,404,{error:'Not found'});fs.stat(fp,(e,st)=>{if(e||!st.isFile())return send(res,404,{error:'Not found'});const x=path.extname(fp);res.writeHead(200,{'Content-Type':MT[x]||'application/octet-stream','Cache-Control':x==='.html'||x==='.js'||x==='.css'?'no-cache':'public, max-age=3600'});fs.createReadStream(fp).pipe(res)})}
@@ -291,11 +325,11 @@ if(p.startsWith('admin/')){const a=p.slice(6);
   n.need=Math.round(num(b.need,1,10));n.gens=Math.round(num(b.gens,1,20));n.gapMs=Math.round(num(b.gapMs,3000,120000));if(!n.need||!n.gens||!n.gapMs)throw fail(400,'Check the numeric fields');n.maintenance=!!b.maintenance;
   Object.assign(S,n);log('settings saved');save();return send(res,200,{ok:true,settings:S})}
  if(a==='upload'&&!G){const k=u.searchParams.get('kind');if(k!=='app'&&k!=='drag')throw fail(400,'Bad kind');const m={name:str(u.searchParams.get('name'),60),version:str(u.searchParams.get('version'),20),notes:str(u.searchParams.get('notes'),500)};
-  if(!m.name||!m.version)throw fail(400,'Name and version are required');const f=await saveUpload(req,MAXUP,['504b0304']);const old=db.files[k];if(old)fs.unlink(path.join(UP,old.id),()=>{});
-  db.files[k]=Object.assign(m,f,{updated:Date.now(),published:false});log('upload',k+' '+m.version);save();return send(res,200,{ok:true,file:db.files[k]})}
+  if(!m.name||!m.version)throw fail(400,'Name and version are required');const f=await saveUpload(req,MAXUP,['504b0304']);const old=db.files[k];
+  db.files[k]=Object.assign(m,f,{updated:Date.now(),published:false});log('upload',k+' '+m.version);await save();if(old)await deleteObject(old.storageKey);return send(res,200,{ok:true,file:db.files[k]})}
  if(a==='publish'&&!G){const b=await jbody(req),f=db.files[b.kind];if(!f)throw fail(404,'No file uploaded');f.published=!!b.published;log(f.published?'published':'unpublished',b.kind);save();return send(res,200,{ok:true})}
- if(a==='brand'&&!G){const k=u.searchParams.get('kind');if(k!=='logo'&&k!=='maxim')throw fail(400,'Bad kind');const f=await saveUpload(req,2097152,['ffd8ff','89504e47','52494646']);const mime=f.head.startsWith('ffd8ff')?'image/jpeg':f.head.startsWith('89504e47')?'image/png':'image/webp';const old=db.brand[k];if(old)fs.unlink(path.join(UP,old.id),()=>{});db.brand[k]={id:f.id,mime};log('brand image',k);save();return send(res,200,{ok:true})}
- if(a==='brand-reset'&&!G){const b=await jbody(req),old=db.brand[b.kind];if(old){fs.unlink(path.join(UP,old.id),()=>{});delete db.brand[b.kind];save()}return send(res,200,{ok:true})}
+ if(a==='brand'&&!G){const k=u.searchParams.get('kind');if(k!=='logo'&&k!=='maxim')throw fail(400,'Bad kind');const f=await saveUpload(req,2097152,['ffd8ff','89504e47','52494646']);const mime=f.head.startsWith('ffd8ff')?'image/jpeg':f.head.startsWith('89504e47')?'image/png':'image/webp';const old=db.brand[k];db.brand[k]={id:f.id,mime,storageKey:f.storageKey};log('brand image',k);await save();if(old)await deleteObject(old.storageKey);return send(res,200,{ok:true})}
+ if(a==='brand-reset'&&!G){const b=await jbody(req),old=db.brand[b.kind];if(old){await deleteObject(old.storageKey);delete db.brand[b.kind];save()}return send(res,200,{ok:true})}
  if(a==='ai'&&!G){const b=await jbody(req),m=str(b.model,60)||S.ai.model;if(!/^[A-Za-z0-9._-]{3,60}$/.test(m))throw fail(400,'Model name looks invalid');
   if(b.remove&&!process.env.GEMINI_API_KEY){delete db.secret.gemini}
   const k=str(b.key,200);if(k){if(!/^[A-Za-z0-9._-]{20,200}$/.test(k))throw fail(400,'That does not look like a Gemini API key');db.secret.gemini=encS(k)}
@@ -305,16 +339,16 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  if(a==='password'&&!G){const b=await jbody(req),pw=String(b.new||'');if(!eq(hashPw(String(b.old||''),db.admin.salt),db.admin.hash))throw fail(401,'Current password is wrong');if(pw.length<10||pw.length>128)throw fail(400,'Password must be 10-128 characters');
   const salt=rnd(16);db.admin.salt=salt;db.admin.hash=hashPw(pw,salt);adm.clear();log('password changed');save();return send(res,200,{ok:true,relogin:true})}
  throw fail(404,'Not found')}
-if(p.startsWith('brand/')&&G){const k=p.slice(6),c=db.brand[k];let fp,mime;if(c){fp=path.join(UP,c.id);mime=c.mime}else{const d=path.join(PUB,'img'),hit=(k==='logo'?['logo.jpg']:k==='maxim'?['maxim.png','maxim.jpg','maxim.webp']:[]).find(x=>fs.existsSync(path.join(d,x)));if(!hit)throw fail(404,'No image');fp=path.join(d,hit);mime=hit.endsWith('.png')?'image/png':hit.endsWith('.webp')?'image/webp':'image/jpeg'}
-if(!fs.existsSync(fp))throw fail(404,'No image');res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=300'});return fs.createReadStream(fp).pipe(res)}
+if(p.startsWith('brand/')&&G){const k=p.slice(6),c=db.brand[k];if(c&&c.storageKey){try{const o=await getObject(c.storageKey);res.writeHead(200,{'Content-Type':c.mime,'Cache-Control':'public, max-age=300'});return o.Body.pipe(res)}catch(e){throw fail(404,'No image')}}const d=path.join(PUB,'img'),hit=(k==='logo'?['logo.jpg']:k==='maxim'?['maxim.png','maxim.jpg','maxim.webp']:[]).find(x=>fs.existsSync(path.join(d,x)));if(!hit)throw fail(404,'No image');const fp=path.join(d,hit),mime=hit.endsWith('.png')?'image/png':hit.endsWith('.webp')?'image/webp':'image/jpeg';res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=300'});return fs.createReadStream(fp).pipe(res)}
 const s=sessOf(req,res);
 if(p==='config'&&G)return send(res,200,{title:S.title,maxim:!!db.brand.maxim||['maxim.png','maxim.jpg','maxim.webp'].some(x=>fs.existsSync(path.join(PUB,'img',x))),devices:ZX.LIST.length,wa:S.wa,tg:S.tg,yt:S.yt,need:S.need,maintenance:S.maintenance,brands:ZX.BRANDS,custom:customList(),notices:S.notices.filter(n=>n.on).slice(0,3).map(n=>({id:n.id,text:n.text,link:n.link||''})),fx:S.fx,styles:Object.fromEntries(Object.entries(ZX.PS).map(([k,v])=>[k,{n:v.n,d:v.d}]))});
 if(p==='state'&&G)return send(res,200,state(req,s));
 if(p==='devices'&&G)return send(res,200,ZX.search(u.searchParams.get('q'),str(u.searchParams.get('brand')||'',20)));
 if(p.startsWith('download/')&&G){const f=db.files[p.slice(9)];if(!s.gen)throw fail(403,'Generate your sensitivity first');if(!f||!f.published)throw fail(404,'Not published');
- const fp=path.join(UP,f.id);if(!fs.existsSync(fp))throw fail(404,'File missing');db.stats.dl[p.slice(9)]++;save();
+ if(!f.storageKey)throw fail(404,'File missing');db.stats.dl[p.slice(9)]++;save();
  const ext=p.slice(9)==='app'?'.apk':'.zip',nm=(f.name+'-'+f.version).replace(/[^A-Za-z0-9._-]+/g,'_')+ext;
- res.writeHead(200,{'Content-Type':ext==='.apk'?'application/vnd.android.package-archive':'application/zip','Content-Length':f.size,'Content-Disposition':`attachment; filename="${nm}"`,'Cache-Control':'private, no-store'});return fs.createReadStream(fp).pipe(res)}
+ const obj=await getObject(f.storageKey);
+ res.writeHead(200,{'Content-Type':ext==='.apk'?'application/vnd.android.package-archive':'application/zip','Content-Length':f.size,'Content-Disposition':`attachment; filename="${nm}"`,'Cache-Control':'private, no-store'});return obj.Body.pipe(res)}
 if(G)throw fail(404,'Not found');
 const b=await jbody(req);
 if(S.maintenance)throw fail(503,'The site is in maintenance mode');
@@ -382,7 +416,35 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
 s.gens--;s.gen++;if(!s.gens){s.ok=false;s.sh=0}db.stats.generations++;bump('g');const dk=nr.name.slice(0,60);db.stats.styles[r.style]=(db.stats.styles[r.style]||0)+1;db.gens.push({t:Date.now(),d:dk,b:nr.brand,ps:r.style,g:r.vals[0][1],redDot:r.vals[1][1],scope2x:r.vals[2][1],scope4x:r.vals[3][1],sniper:r.vals[4][1],freeLook:r.vals[5][1],fire,ai,model:ai?S.ai.model:'built-in-engine',tuning:TUNE_N[tune],researchStatus:sources.length?'reported':'not_used',researchSources:sources,tier:T,hz:r.hz,confidence:nr.known?'catalogue':(ram||cores||d.gpu?'partial':'limited'),signals:{detected:!!d.detected,os:str(d.os,30)||'',ramGBHint:ram||null,cpuThreadsHint:cores||null,gpuHint:str(d.gpu,80)||'',refreshHzHint:num(d.hz,30,240)||null,screenInchesHint:num(d.size,4,9)||null,pixelRatioHint:num(d.dpr,1,5)||null}});if(db.gens.length>100)db.gens.shift();if(db.stats.devices[dk]||Object.keys(db.stats.devices).length<300)db.stats.devices[dk]=(db.stats.devices[dk]||0)+1;log('generation',dk);save();
  return send(res,200,{result:Object.assign(r,{ai,note,sources,searchSuggestions,deviceSettings:recommendedDeviceSettings}),device:{name:nr.name,brand:nr.brand,known:!!nr.known},state:state(req,s)})}
 throw fail(404,'Not found')}
-http.createServer(async(req,res)=>{hdrs(req,res);try{const u=new URL(req.url,'http://x');
+const server=http.createServer(async(req,res)=>{hdrs(req,res);try{const u=new URL(req.url,'http://x');
  if(u.pathname.startsWith('/api/')){try{await api(req,res,u)}catch(e){if(!res.headersSent)send(res,e.code||500,Object.assign({error:e.code?e.message:'Server error'},e.data));if(!e.code)console.error(e)}return}
  if(u.pathname==='/'&&u.searchParams.has('ref')&&rl('ref:'+ihash(req),3,36e5)){db.stats.refVisits++;const rc=(u.searchParams.get('ref')||'').slice(0,8).replace(/[^A-Za-z0-9]/g,'');if(rc&&(db.stats.refs[rc]||Object.keys(db.stats.refs).length<200))db.stats.refs[rc]=(db.stats.refs[rc]||0)+1;save()}
- serve(req,res,u.pathname)}catch(e){if(!res.headersSent)send(res,400,{error:'Bad request'})}}).listen(PORT,()=>console.log('ZERX XIT on :'+PORT));
+ serve(req,res,u.pathname)}catch(e){if(!res.headersSent)send(res,400,{error:'Bad request'})}});
+async function bootstrap(){
+ const required=['DATABASE_URL','AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_ENDPOINT_URL_S3','AWS_REGION','S3_BUCKET'];
+ const missing=required.filter(k=>!process.env[k]);
+ if(missing.length)throw new Error('Missing required environment variables: '+missing.join(', '));
+ await pool.query('SELECT 1');
+ const q=await pool.query('SELECT payload FROM public.zerx_app_state WHERE id=$1',['main']);
+ if(q.rows.length)db=normalizeDb(q.rows[0].payload);
+ else db=normalizeDb(db);
+ db.deviceSessions=db.deviceSessions||{};db.adminSessions=db.adminSessions||{};
+ sess.clear();adm.clear();
+ for(const [k,v] of Object.entries(db.deviceSessions))sess.set(k,v);
+ for(const [k,v] of Object.entries(db.adminSessions))adm.set(k,v);
+ if(db.settings.ai&&db.settings.ai.model==='gemini-2.5-flash')db.settings.ai.model='gemini-3.5-flash-lite';
+ let migrated=false;
+ if(!db.settings.codeMigration2027){db.settings.code='ZERX FOR 2027';db.settings.codeMigration2027=true;migrated=true}
+ if(db.settings.adText===LEGACY_AD){db.settings.adText=DEFAULT_AD;migrated=true}
+ if(migrated)save();
+ await save();
+ server.listen(PORT,()=>console.log('ZERX XIT on :'+PORT+' (Neon Postgres + Object Storage)'));
+}
+async function shutdown(){
+ try{await writeQueue}catch(e){console.error('Final database flush failed:',e.message)}
+ try{await pool.end()}catch{}
+ server.close(()=>process.exit(0));
+ setTimeout(()=>process.exit(1),10000).unref();
+}
+process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
+bootstrap().catch(async e=>{console.error('ZERX XIT startup failed:',e.message);try{await pool.end()}catch{}process.exit(1)});
