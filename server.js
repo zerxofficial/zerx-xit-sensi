@@ -29,7 +29,7 @@ const save=()=>{
  ));
  return writeQueue;
 };
-const putObject=async(key,file,mime)=>s3.send(new PutObjectCommand({Bucket:BUCKET,Key:key,Body:fs.createReadStream(file),ContentType:mime||'application/octet-stream'}));
+const putObject=async(key,file,mime)=>s3.send(new PutObjectCommand({Bucket:BUCKET,Key:key,Body:fs.createReadStream(file),ContentLength:fs.statSync(file).size,ContentType:mime||'application/octet-stream'}));
 const getObject=key=>s3.send(new GetObjectCommand({Bucket:BUCKET,Key:key}));
 const deleteObject=key=>key?s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key})).catch(e=>console.error('S3 delete failed:',e.message)):Promise.resolve();
 const normalizeDb=o=>{
