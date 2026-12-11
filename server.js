@@ -17,6 +17,7 @@ const s3=new S3Client({
  region:process.env.AWS_REGION,
  endpoint:process.env.AWS_ENDPOINT_URL_S3,
  forcePathStyle:true,
+ requestChecksumCalculation:'WHEN_REQUIRED',
  credentials:{accessKeyId:process.env.AWS_ACCESS_KEY_ID,secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY}
 });
 const BUCKET=process.env.S3_BUCKET;
@@ -286,7 +287,16 @@ function saveUpload(req,max,magics){return new Promise((ok,no)=>{const id=rnd(12
 const bad=m=>{if(dead)return;dead=true;req.unpipe(ws);ws.destroy();fs.unlink(fp,()=>{});no(fail(400,m))};
 req.on('data',c=>{if(dead)return;n+=c.length;if(head.length<4)head=Buffer.concat([head,c]).subarray(0,4);if(n>max)return bad('File too large');h.update(c)});
 req.on('error',()=>bad('Upload failed'));req.pipe(ws);
-ws.on('finish',async()=>{if(dead)return;if(n<4||!magics.some(m=>head.toString('hex').startsWith(m)))return bad('Unsupported file type');try{const storageKey='uploads/'+id;await putObject(storageKey,fp);fs.unlink(fp,()=>{});ok({id,size:n,sha256:h.digest('hex'),head:head.toString('hex'),storageKey})}catch(e){fs.unlink(fp,()=>{});no(fail(503,'Object storage upload failed'))}})})}
+ws.on('finish',async()=>{if(dead)return;if(n<4||!magics.some(m=>head.toString('hex').startsWith(m)))return bad('Unsupported file type');try{const storageKey='uploads/'+id;await putObject(storageKey,fp);fs.unlink(fp,()=>{});ok({id,size:n,sha256:h.digest('hex'),head:head.toString('hex'),storageKey})}catch(e){
+ console.error('S3 PutObject failed:',{
+  name:e.name,
+  code:e.Code||e.code,
+  status:e.$metadata?.httpStatusCode,
+  requestId:e.$metadata?.requestId
+ });
+ fs.unlink(fp,()=>{});
+ no(fail(503,'Object storage upload failed'));
+}})})}
 const MT={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'};
 function serve(req,res,p){if(p==='/admin'||p==='/admin/')p='/admin/index.html';if(p==='/')p='/index.html';let fp;try{fp=path.normalize(path.join(PUB,decodeURIComponent(p)))}catch{fp=''}
 if(!fp.startsWith(PUB+path.sep))return send(res,404,{error:'Not found'});fs.stat(fp,(e,st)=>{if(e||!st.isFile())return send(res,404,{error:'Not found'});const x=path.extname(fp);res.writeHead(200,{'Content-Type':MT[x]||'application/octet-stream','Cache-Control':x==='.html'||x==='.js'||x==='.css'?'no-cache':'public, max-age=3600'});fs.createReadStream(fp).pipe(res)})}
