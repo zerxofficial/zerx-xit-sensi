@@ -157,10 +157,13 @@ if(x.ai&&Array.isArray(x.sources)&&x.sources.length){
   }catch{}
  }
 }
+const ds=x.deviceSettings||{},list=$('#deviceSettingsList');
+if(list){list.innerHTML=(ds.items||[]).map(item=>`<article class="ds-item"><div><b>${esc(item.title)}</b><strong>${esc(item.value)}</strong><p>${esc(item.detail)}</p></div></article>`).join('');}
+const dsNote=$('#deviceSettingsNote');if(dsNote)dsNote.textContent=ds.note||'Use these as cautious starting recommendations; keep unsupported options unchanged.';
 go(4)}
 $('#rows').onclick=e=>{const v=e.target.dataset.v;if(v)copy(v,'Copied '+v)};
 $('#rows').oninput=e=>{if(e.target.id==='fireSlider'){const v=Number(e.target.value);S.res.result.fire=v;S.res.result.vals[6][1]=v;$('#fireValue').textContent=v}};
-$('#cpall').onclick=()=>copy(S.res.device.name+' · '+S.res.result.style+'\n'+S.res.result.vals.map(x=>x[0]+': '+x[1]).join('\n'),'Profile copied');
+$('#cpall').onclick=()=>{const x=S.res.result,ds=x.deviceSettings||{};const settings=(ds.items||[]).map(v=>v.title+': '+v.value+'\n'+v.detail).join('\n');copy(S.res.device.name+' · '+x.style+'\n'+x.vals.map(v=>v[0]+': '+v[1]).join('\n')+'\n\nRECOMMENDED DEVICE SETTINGS\n'+settings+'\n\n'+(ds.note||''),'Full profile and device settings copied')};
 $('#again').onclick=()=>go(1);
 async function startGenerate(){await refresh();if(st.maintenance)return toast('Generation is paused for maintenance');st.verified?doGenerate():openV()}
 async function doGenerate(){const nx=$('#next');nx.disabled=true;nx.textContent='Calculating…';try{const dev=S.mode==='my'?S.det:S.dev;const r=await api('generate',{device:dev,ps:S.ps,tune:S.tune});st=r.state;showRes(r);drawDl();toast('Profile ready')}catch(e){if(e.status===403){openV()}else toast(e.message)}nx.disabled=false;nx.textContent='Generate my sensitivity'}

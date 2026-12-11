@@ -7,6 +7,7 @@ const DBF=path.join(DATA,'db.json'),rnd=n=>crypto.randomBytes(n).toString('hex')
 const DEFAULT_AD='🔥 ZERX XIT SENSI — YOUR FREE FIRE SENSITIVITY TOOL\n\nNeed a sensitivity setup tailored to your device?\n\n🎯 Generate a personalized Free Fire sensitivity profile.\n📱 Get the ZERX Android APK.\n⚡ Get the drag practice file to help improve your drag control and headshot consistency.\n\n📢 JOIN OUR WHATSAPP CHANNEL: the\nhttps://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K\n\n🌐 GENERATE YOUR PROFILE:\nhttps://zerx-xit-sensi.onrender.com/\n\n🚀 Generate. Practice. Improve.\n\nZERX XIT — Built for better gameplay.';
 const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:DEFAULT_AD,code:'ZERX FOR 2027',need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
 let db=DEF();try{const o=JSON.parse(fs.readFileSync(DBF,'utf8'));db=Object.assign(DEF(),o,{settings:Object.assign(DEF().settings,o.settings),stats:Object.assign(DEF().stats,o.stats)})}catch{}
+db.sensiProfiles=db.sensiProfiles||{};
 if(db.settings.ai&&db.settings.ai.model==='gemini-2.5-flash')db.settings.ai.model='gemini-3.5-flash-lite';
 let persistState=()=>{};const save=()=>{persistState();const t=DBF+'.tmp';fs.writeFileSync(t,JSON.stringify(db));fs.renameSync(t,DBF)};save();
 const log=(e,d)=>{db.log.push({t:Date.now(),e,d:d||''});if(db.log.length>40)db.log.shift()};
@@ -26,7 +27,7 @@ const mask=k=>k?(k.length>10?k.slice(0,4)+'••••••••'+k.slice(-4)
 async function gem(key,model,prompt,ms,jsonMode=false){
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
  try{
-  const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:.35}};
+  const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0}};
   if(jsonMode)body.generationConfig.responseMimeType='application/json';
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
    method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)
@@ -57,6 +58,23 @@ async function aiTune(info){
  const fire=Math.max(1,Math.min(100,Math.round(Number(o.fire))));
  const note=str(o.note,140);
  return{vals:v,fire,note:(note?note+' · ':'')+'Generated from supplied device data; live web research was not used.',sources:[],searchSuggestions:''};
+ }
+function deviceSettings(info){
+ const name=str(info.name,80)||'Selected device',brand=str(info.brand,40),os=info.os||(/apple/i.test(brand)||/iphone|ipad/i.test(name)?'iOS':'Android'),hz=num(info.refreshHz,30,240),known=!!info.modelKnown;
+ const items=[];
+ if(os==='iOS'||os==='iPadOS'){
+  items.push({title:'Free Fire graphics',value:'Smooth; choose the highest FPS option that remains stable',detail:'If frame drops or overheating occur, lower the FPS option one step.'});
+  items.push({title:'Display refresh rate',value:hz>=90?'Use the supported ProMotion / high-refresh mode':'Keep the normal display setting',detail:hz?('Catalogue panel rate: up to '+hz+' Hz; the game may run below this.'):'Exact panel refresh rate is not confirmed.'});
+  items.push({title:'Power and background activity',value:'Turn Low Power Mode off while playing; close apps you do not need',detail:'Return to your usual power setting after gaming.'});
+  items.push({title:'Developer settings / DPI',value:'No iOS Developer Options or Android DPI changes',detail:'Keep display scaling, touch accommodations and system defaults unchanged.'});
+ }else{
+  items.push({title:'Free Fire graphics',value:'Smooth; choose the highest FPS option that remains stable',detail:'Do not force an FPS mode the game or phone does not offer. Lower it if the phone heats up or frames drop.'});
+  items.push({title:'Display refresh rate',value:hz>=90?'Select the phone’s highest supported refresh-rate mode':hz?'Use the standard display mode for this '+hz+' Hz panel':'Leave refresh rate on the phone’s default / adaptive setting',detail:hz?('Device catalogue panel rate: up to '+hz+' Hz. Actual game FPS can be lower.'):'The exact panel rate is not confirmed; do not assume 90/120 Hz.'});
+  items.push({title:'Battery / performance mode',value:'Turn Battery Saver off during play; use the manufacturer’s balanced or game mode',detail:'Use a performance mode only if the phone remains stable and does not overheat.'});
+  items.push({title:'Developer Options — Smallest width / DPI',value:'Keep the factory default; do not apply a universal DPI number',detail:'DPI and smallest-width values vary by resolution and software. An arbitrary value can make the interface difficult to use.'});
+  items.push({title:'Developer Options — animation and background limits',value:'Keep animation scales and background-process limit at their defaults',detail:'Do not force 4× MSAA, disable hardware overlays, or change process limits for this profile.'});
+ }
+ return {platform:os,device:name,known,items,note:'Recommended baseline based on the selected model and available catalogue facts. Menu names differ by manufacturer and software version. These are not live-researched settings and cannot guarantee better aim or performance.'};
 }
 const bump=
 k=>{const h=String(Math.floor(Date.now()/36e5)),H=db.stats.hourly;(H[h]=H[h]||{v:0,g:0,s:0,o:0})[k]++;const ks=Object.keys(H);if(ks.length>72)ks.sort().slice(0,ks.length-72).forEach(x=>delete H[x])};
@@ -169,23 +187,34 @@ if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked
  s.fails++;db.stats.badCodes++;if(s.fails>=3){s.lock=Date.now()+864e5;db.locks[ih]=s.lock;log('device restricted')}save();throw fail(s.fails>=3?423:400,s.fails>=3?'Too many wrong codes. This device is restricted for 24 hours.':'Wrong code. Attempts left: '+(3-s.fails),{left:Math.max(0,3-s.fails)})}
 if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
  const nr=ZX.normalize(name),ram=num(d.ram,0,64),cores=num(d.cores,0,64),T=ZX.tier(nr,ram,cores,str(d.gpu,120)),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
- const hz=nr.known&&!d.detected?nr.known.hz:num(d.hz,30,240),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:nr.known?nr.known.sz:num(d.size,4,9),dpr:num(d.dpr,1,5),ps,tune});
+ const hz=nr.known?nr.known.hz:num(d.hz,30,240),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:nr.known?nr.known.sz:num(d.size,4,9),dpr:num(d.dpr,1,5),ps,tune});
  let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
+ const info={name:nr.name,brand:nr.brand,modelKnown:!!nr.known,detected:!!d.detected,os:str(d.os,30)||null,tier:['','entry','mid','flagship'][T],tierEvidence:nr.known?'device catalogue':(ram||cores||d.gpu?'partial browser hints':'generic default'),refreshHz:hz||null,refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),pixelRatio:num(d.dpr,1,5)||null,ramGB:ram||null,ramEvidence:ram?'browser memory hint':'unknown',logicalCpuThreadsHint:cores||null,gpu:str(d.gpu,80)||null,playStyle:r.style,tuning:TUNE_N[tune]};
+ const recommendedDeviceSettings=deviceSettings(info);
  if(S.ai.enabled){
   if(!AIK())throw fail(503,'Gemini API key is missing. Add it in Admin AI settings.');
+  const cacheKey=crypto.createHash('sha256').update(JSON.stringify({version:1,model:S.ai.model,info})).digest('hex');
   try{
-   const o=await aiTune({name:nr.name,brand:nr.brand,modelKnown:!!nr.known,detected:!!d.detected,os:str(d.os,30)||null,tier:['','entry','mid','flagship'][T],tierEvidence:nr.known?'device catalogue':(ram||cores||d.gpu?'partial browser hints':'generic default'),refreshHz:num(d.hz,30,240)||(nr.known&&!d.detected?nr.known.hz:null),refreshRateEvidence:num(d.hz,30,240)?'browser frame-rate estimate':nr.known&&!d.detected?'device catalogue':'unknown',screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),pixelRatio:num(d.dpr,1,5)||null,ramGB:ram||null,ramEvidence:ram?'browser memory hint':'unknown',logicalCpuThreadsHint:cores||null,gpu:str(d.gpu,80)||null,playStyle:r.style,tuning:TUNE_N[tune]});
+   let o=db.sensiProfiles[cacheKey];
+   if(!o||!Array.isArray(o.vals)||o.vals.length!==6){
+    o=await aiTune(info);
+    db.sensiProfiles[cacheKey]={t:Date.now(),vals:o.vals,fire:o.fire,note:o.note,sources:o.sources||[],searchSuggestions:o.searchSuggestions||''};
+    const entries=Object.entries(db.sensiProfiles);
+    if(entries.length>1500){entries.sort((a,b)=>(a[1].t||0)-(b[1].t||0));for(const [key] of entries.slice(0,entries.length-1500))delete db.sensiProfiles[key];}
+    db.stats.ai.ok++;
+    save();
+   }
    r.vals=r.vals.map((x,i)=>[x[0],o.vals[i]]);fire=o.fire;
-   ai=true;note=o.note;sources=o.sources;searchSuggestions=o.searchSuggestions;db.stats.ai.ok++;
+   ai=true;note=o.note||'';sources=o.sources||[];searchSuggestions=o.searchSuggestions||'';
   }catch(e){
    db.stats.ai.fail++;
    log('ai generation failed',String(e.message).slice(0,100));
    throw fail(502,'Gemini generation failed: '+String(e.message).slice(0,280));
   }
-}
-r.fire=fire;r.vals.push(['Fire Button Size',fire]);
+ }
+ r.fire=fire;r.vals.push(['Fire Button Size',fire]);
 s.gens--;s.gen++;if(!s.gens){s.ok=false;s.sh=0}db.stats.generations++;bump('g');const dk=nr.name.slice(0,60);db.stats.styles[r.style]=(db.stats.styles[r.style]||0)+1;db.gens.push({t:Date.now(),d:dk,b:nr.brand,ps:r.style,g:r.vals[0][1],redDot:r.vals[1][1],scope2x:r.vals[2][1],scope4x:r.vals[3][1],sniper:r.vals[4][1],freeLook:r.vals[5][1],fire,ai,model:ai?S.ai.model:'built-in-engine',tuning:TUNE_N[tune],researchStatus:sources.length?'reported':'not_used',researchSources:sources,tier:T,hz:r.hz,confidence:nr.known?'catalogue':(ram||cores||d.gpu?'partial':'limited'),signals:{detected:!!d.detected,os:str(d.os,30)||'',ramGBHint:ram||null,cpuThreadsHint:cores||null,gpuHint:str(d.gpu,80)||'',refreshHzHint:num(d.hz,30,240)||null,screenInchesHint:num(d.size,4,9)||null,pixelRatioHint:num(d.dpr,1,5)||null}});if(db.gens.length>100)db.gens.shift();if(db.stats.devices[dk]||Object.keys(db.stats.devices).length<300)db.stats.devices[dk]=(db.stats.devices[dk]||0)+1;log('generation',dk);save();
- return send(res,200,{result:Object.assign(r,{ai,note,sources,searchSuggestions}),device:{name:nr.name,brand:nr.brand,known:!!nr.known},state:state(req,s)})}
+ return send(res,200,{result:Object.assign(r,{ai,note,sources,searchSuggestions,deviceSettings:recommendedDeviceSettings}),device:{name:nr.name,brand:nr.brand,known:!!nr.known},state:state(req,s)})}
 throw fail(404,'Not found')}
 http.createServer(async(req,res)=>{hdrs(req,res);try{const u=new URL(req.url,'http://x');
  if(u.pathname.startsWith('/api/')){try{await api(req,res,u)}catch(e){if(!res.headersSent)send(res,e.code||500,Object.assign({error:e.code?e.message:'Server error'},e.data));if(!e.code)console.error(e)}return}

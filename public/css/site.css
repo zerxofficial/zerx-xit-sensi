@@ -177,3 +177,20 @@ body{background:#0c0c0c}
 /* announcement ribbon */
 #notice{display:flex;gap:12px;align-items:center;justify-content:center;padding:9px 44px 9px 16px;background:#e5262d;color:#fff;font-size:14px;line-height:1.4;position:relative;text-align:center}
 #notice a{color:#fff;text-decoration:underline;white-space:nowrap}#notice button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;color:#fff;font-size:22px;cursor:pointer}
+
+
+/* Z-mark connector alignment: keep each line visibly joined to its endpoint dot. */
+.art .ln{z-index:2;overflow:visible}
+.art .ln path{stroke:#85858b;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.art .pt{z-index:3}
+.art .tg{z-index:4}
+
+/* Recommended device settings shown with every generated sensitivity profile. */
+.device-settings{margin-top:18px;padding:16px;border:1px solid var(--line);background:var(--p2)}
+.device-settings h3{font-size:17px;margin:0 0 12px;letter-spacing:-.02em}
+.ds-item{padding:12px 0;border-top:1px solid var(--line)}
+.ds-item:first-child{border-top:0}
+.ds-item b{display:block;font:11px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.ds-item strong{display:block;margin-top:5px;font-size:14px;line-height:1.5;color:var(--tx)}
+.ds-item p{margin:4px 0 0;font-size:12px;line-height:1.55;color:var(--mu)}
+.device-settings #deviceSettingsNote{margin:12px 0 0;font-size:12px;line-height:1.55}
