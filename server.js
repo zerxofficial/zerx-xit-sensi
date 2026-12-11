@@ -329,7 +329,7 @@ if(p.startsWith('admin/')){const a=p.slice(6);
   db.files[k]=Object.assign(m,f,{updated:Date.now(),published:false});log('upload',k+' '+m.version);await save();if(old)await deleteObject(old.storageKey);return send(res,200,{ok:true,file:db.files[k]})}
  if(a==='publish'&&!G){const b=await jbody(req),f=db.files[b.kind];if(!f)throw fail(404,'No file uploaded');f.published=!!b.published;log(f.published?'published':'unpublished',b.kind);save();return send(res,200,{ok:true})}
  if(a==='brand'&&!G){const k=u.searchParams.get('kind');if(k!=='logo'&&k!=='maxim')throw fail(400,'Bad kind');const f=await saveUpload(req,2097152,['ffd8ff','89504e47','52494646']);const mime=f.head.startsWith('ffd8ff')?'image/jpeg':f.head.startsWith('89504e47')?'image/png':'image/webp';const old=db.brand[k];db.brand[k]={id:f.id,mime,storageKey:f.storageKey};log('brand image',k);await save();if(old)await deleteObject(old.storageKey);return send(res,200,{ok:true})}
- if(a==='brand-reset'&&!G){const b=await jbody(req),old=db.brand[b.kind];if(old){await deleteObject(old.storageKey);delete db.brand[b.kind];save()}return send(res,200,{ok:true})}
+ if(a==='brand-reset'&&!G){const b=await jbody(req),old=db.brand[b.kind];if(old){delete db.brand[b.kind];await save();await deleteObject(old.storageKey)}return send(res,200,{ok:true})}
  if(a==='ai'&&!G){const b=await jbody(req),m=str(b.model,60)||S.ai.model;if(!/^[A-Za-z0-9._-]{3,60}$/.test(m))throw fail(400,'Model name looks invalid');
   if(b.remove&&!process.env.GEMINI_API_KEY){delete db.secret.gemini}
   const k=str(b.key,200);if(k){if(!/^[A-Za-z0-9._-]{20,200}$/.test(k))throw fail(400,'That does not look like a Gemini API key');db.secret.gemini=encS(k)}
