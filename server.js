@@ -115,7 +115,7 @@ req.on('error',()=>bad('Upload failed'));req.pipe(ws);
 ws.on('finish',()=>{if(dead)return;if(n<4||!magics.some(m=>head.toString('hex').startsWith(m)))return bad('Unsupported file type');ok({id,size:n,sha256:h.digest('hex'),head:head.toString('hex')})})})}
 const MT={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'};
 function serve(req,res,p){if(p==='/admin'||p==='/admin/')p='/admin/index.html';if(p==='/')p='/index.html';let fp;try{fp=path.normalize(path.join(PUB,decodeURIComponent(p)))}catch{fp=''}
-if(!fp.startsWith(PUB+path.sep))return send(res,404,{error:'Not found'});fs.stat(fp,(e,st)=>{if(e||!st.isFile())return send(res,404,{error:'Not found'});const x=path.extname(fp);res.writeHead(200,{'Content-Type':MT[x]||'application/octet-stream','Cache-Control':x==='.html'?'no-cache':'public, max-age=3600'});fs.createReadStream(fp).pipe(res)})}
+if(!fp.startsWith(PUB+path.sep))return send(res,404,{error:'Not found'});fs.stat(fp,(e,st)=>{if(e||!st.isFile())return send(res,404,{error:'Not found'});const x=path.extname(fp);res.writeHead(200,{'Content-Type':MT[x]||'application/octet-stream','Cache-Control':x==='.html'||x==='.js'||x==='.css'?'no-cache':'public, max-age=3600'});fs.createReadStream(fp).pipe(res)})}
 async function api(req,res,u){const p=u.pathname.slice(5),G=req.method==='GET',ih=ihash(req);
 if(!rl('g:'+ih,240,6e4))throw fail(429,'Too many requests');
 const S=db.settings;
