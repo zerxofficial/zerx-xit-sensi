@@ -1,4 +1,4 @@
-const { webkit } = require('playwright');
+const { chromium, webkit } = require('playwright');
 
 const base = (process.env.BASE_URL || 'https://zerx-xit-sensi.onrender.com').replace(/\/$/, '');
 
@@ -82,10 +82,57 @@ async function waitForSite(request) {
       throw new Error(`Admin page has horizontal overflow: ${JSON.stringify(adminWidth)}`);
     }
 
+    const chrome = await chromium.launch();
+    const desktopContext = await chrome.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1
+    });
+    try {
+      const desktop = await desktopContext.newPage();
+      desktop.on('pageerror', error => errors.push(`Chromium desktop page: ${error.message}`));
+      const desktopHome = await desktop.goto(base + '/', {
+        waitUntil: 'domcontentloaded', timeout: 30000
+      });
+      if (!desktopHome || !desktopHome.ok()) {
+        throw new Error('Chromium desktop homepage did not load successfully');
+      }
+      const desktopLayout = await desktop.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        columns: getComputedStyle(document.querySelector('.hero')).gridTemplateColumns
+          .trim().split(/\s+/).length
+      }));
+      if (desktopLayout.document > desktopLayout.viewport + 2) {
+        throw new Error(`Desktop page has horizontal overflow: ${JSON.stringify(desktopLayout)}`);
+      }
+      if (desktopLayout.columns < 2) {
+        throw new Error(`Desktop hero did not use its two-column layout: ${JSON.stringify(desktopLayout)}`);
+      }
+
+      const desktopAdmin = await desktopContext.newPage();
+      desktopAdmin.on('pageerror', error => errors.push(`Chromium admin page: ${error.message}`));
+      const desktopAdminResponse = await desktopAdmin.goto(base + '/admin', {
+        waitUntil: 'domcontentloaded', timeout: 30000
+      });
+      if (!desktopAdminResponse || !desktopAdminResponse.ok()) {
+        throw new Error('Chromium desktop admin page did not load successfully');
+      }
+      const desktopAdminWidth = await desktopAdmin.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth
+      }));
+      if (desktopAdminWidth.document > desktopAdminWidth.viewport + 2) {
+        throw new Error(`Desktop admin has horizontal overflow: ${JSON.stringify(desktopAdminWidth)}`);
+      }
+    } finally {
+      await desktopContext.close();
+      await chrome.close();
+    }
+
     if (errors.length) throw new Error(errors.join('\n'));
     console.log('PASS: WebKit mobile-viewport smoke test');
-    console.log('PASS: public page, config API, admin login page and status API');
-    console.log('PASS: no horizontal overflow or uncaught page errors');
+    console.log('PASS: Chromium desktop public and admin layout smoke test');
+    console.log('PASS: public config API, admin status API, no horizontal overflow or page errors');
   } finally {
     await context.close();
     await browser.close();

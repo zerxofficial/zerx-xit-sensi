@@ -8,6 +8,13 @@ on:
       - 'server.js'
       - 'tests/ios-webkit-smoke.cjs'
       - '.github/workflows/ios-webkit.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'server.js'
+      - 'tests/ios-webkit-smoke.cjs'
+      - '.github/workflows/ios-webkit.yml'
   workflow_dispatch:
 
 permissions:
@@ -30,7 +37,7 @@ jobs:
         run: npm install --no-save playwright
 
       - name: Install WebKit
-        run: npx playwright install webkit
+        run: npx playwright install webkit chromium
 
       - name: Test the live site in WebKit
         env:
