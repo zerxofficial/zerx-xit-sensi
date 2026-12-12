@@ -39,6 +39,9 @@ jobs:
       - name: Install WebKit
         run: npx playwright install webkit chromium
 
+      - name: Check JavaScript syntax
+        run: node --check server.js && node --check tests/ios-webkit-smoke.cjs
+
       - name: Test the live site in WebKit
         env:
           BASE_URL: https://zerx-xit-sensi.onrender.com

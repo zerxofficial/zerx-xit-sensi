@@ -96,6 +96,7 @@ async function waitForSite(request) {
       if (!desktopHome || !desktopHome.ok()) {
         throw new Error('Chromium desktop homepage did not load successfully');
       }
+      await desktop.addStyleTag({ path: 'public/css/site.css' });
       const desktopLayout = await desktop.evaluate(() => ({
         viewport: window.innerWidth,
         document: document.documentElement.scrollWidth,
