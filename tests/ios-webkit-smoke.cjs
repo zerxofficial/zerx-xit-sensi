@@ -90,13 +90,18 @@ async function waitForSite(request) {
     try {
       const desktop = await desktopContext.newPage();
       desktop.on('pageerror', error => errors.push(`Chromium desktop page: ${error.message}`));
+      await desktop.route('**/css/site.css', route =>
+        route.fulfill({
+          path: 'public/css/site.css',
+          contentType: 'text/css'
+        })
+      );
       const desktopHome = await desktop.goto(base + '/', {
-        waitUntil: 'domcontentloaded', timeout: 30000
+        waitUntil: 'networkidle', timeout: 30000
       });
       if (!desktopHome || !desktopHome.ok()) {
         throw new Error('Chromium desktop homepage did not load successfully');
       }
-      await desktop.addStyleTag({ path: 'public/css/site.css' });
       const desktopLayout = await desktop.evaluate(() => ({
         viewport: window.innerWidth,
         document: document.documentElement.scrollWidth,
