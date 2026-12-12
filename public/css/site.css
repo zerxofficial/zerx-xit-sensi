@@ -194,3 +194,17 @@ body{background:#0c0c0c}
 .ds-item strong{display:block;margin-top:5px;font-size:14px;line-height:1.5;color:var(--tx)}
 .ds-item p{margin:4px 0 0;font-size:12px;line-height:1.55;color:var(--mu)}
 .device-settings #deviceSettingsNote{margin:12px 0 0;font-size:12px;line-height:1.55}
+
+/* Desktop/laptop guardrails: preserve the existing visual style and prevent grid overflow. */
+@media (min-width:821px) {
+  .hero { grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); }
+  .hero > *, .gencol, .hl, .demo, .gen { min-width:0; }
+  .tabs { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .tabs button { min-width:0; white-space:normal; line-height:1.25; }
+}
+@media (min-width:821px) and (max-width:1100px) {
+  .hero { gap:24px 28px; padding-inline:18px; }
+  .hero h1 { font-size:clamp(32px,4.4vw,48px); }
+  .tabs button { padding-inline:4px; font-size:11px; }
+  .card { padding:18px; }
+}

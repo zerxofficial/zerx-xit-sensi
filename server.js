@@ -430,6 +430,8 @@ const server=http.createServer(async(req,res)=>{hdrs(req,res);try{const u=new UR
  if(u.pathname.startsWith('/api/')){try{await api(req,res,u)}catch(e){if(!res.headersSent)send(res,e.code||500,Object.assign({error:e.code?e.message:'Server error'},e.data));if(!e.code)console.error(e)}return}
  if(u.pathname==='/'&&u.searchParams.has('ref')&&rl('ref:'+ihash(req),3,36e5)){db.stats.refVisits++;const rc=(u.searchParams.get('ref')||'').slice(0,8).replace(/[^A-Za-z0-9]/g,'');if(rc&&(db.stats.refs[rc]||Object.keys(db.stats.refs).length<200))db.stats.refs[rc]=(db.stats.refs[rc]||0)+1;save()}
  serve(req,res,u.pathname)}catch(e){if(!res.headersSent)send(res,400,{error:'Bad request'})}});
+server.keepAliveTimeout=65000;
+server.headersTimeout=66000;
 async function bootstrap(){
  const required=['DATABASE_URL','AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_ENDPOINT_URL_S3','AWS_REGION','S3_BUCKET'];
  const missing=required.filter(k=>!process.env[k]);
@@ -448,7 +450,7 @@ async function bootstrap(){
  if(db.settings.adText===LEGACY_AD){db.settings.adText=DEFAULT_AD;migrated=true}
  if(migrated)save();
  await save();
- server.listen(PORT,()=>console.log('ZERX XIT on :'+PORT+' (Neon Postgres + Object Storage)'));
+ server.listen(PORT,'0.0.0.0',()=>console.log('ZERX XIT on :'+PORT+' (Neon Postgres + Object Storage)'));
 }
 async function shutdown(){
  try{await writeQueue}catch(e){console.error('Final database flush failed:',e.message)}
