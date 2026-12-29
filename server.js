@@ -403,7 +403,8 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
  };
  let recommendedDeviceSettings=deviceSettings(info);
  if(b.useAI===true){
-  if(!S.ai.enabled||!AIK())throw fail(503,'AI generation is not available. Ask the site admin to enable Gemini; no AI request was made.');
+  if(!S.ai.enabled||!AIK()){note='AI was requested but is not enabled by the site admin. The built-in generator was used instead.'}
+  else{
   const cacheKey=crypto.createHash('sha256').update(JSON.stringify({version:3,model:S.ai.model,info})).digest('hex');
   try{
    let o=db.sensiProfiles[cacheKey];
@@ -424,6 +425,7 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
    db.stats.ai.fail++;
    log('ai generation failed',String(e.message).slice(0,100));
    throw fail(502,'Gemini generation failed: '+String(e.message).slice(0,280));
+  }
   }
  }
  r.fire=fire;r.vals.push(['Fire Button Size',fire]);
