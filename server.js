@@ -37,7 +37,7 @@ const normalizeDb=o=>{
  const d=DEF();
  const x=Object.assign(d,o||{});
  x.settings=Object.assign(d.settings,(o&&o.settings)||{});
- const savedSettings=(o&&o.settings)||{};if(!Array.isArray(savedSettings.channels)||!savedSettings.channels.length){x.settings.channels=[{id:'wa',platform:'whatsapp',label:'WhatsApp Channel',url:savedSettings.wa||x.settings.wa},{id:'tg',platform:'telegram',label:'Telegram Channel',url:savedSettings.tg||x.settings.tg}]}
+ if(!Array.isArray(x.settings.channels)||!x.settings.channels.length){x.settings.channels=[{id:'wa',platform:'whatsapp',label:'WhatsApp Channel',url:x.settings.wa},{id:'tg',platform:'telegram',label:'Telegram Channel',url:x.settings.tg}]}
  x.settings.channels=x.settings.channels.filter(c=>c&&typeof c==='object').slice(0,20).map((c,i)=>({id:/^[a-z0-9_-]{2,40}$/i.test(c.id||'')?c.id:'channel-'+(i+1),platform:['whatsapp','telegram','other'].includes(c.platform)?c.platform:'other',label:str(c.label,60)||'Join channel',url:str(c.url,200)}));
  x.stats=Object.assign(d.stats,(o&&o.stats)||{});
  x.stats.dl=Object.assign(d.stats.dl,(x.stats&&x.stats.dl)||{});
