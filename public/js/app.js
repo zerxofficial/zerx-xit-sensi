@@ -113,7 +113,8 @@ function readDeviceSpecs(){
   const k=el.dataset.spec,v=el.value.trim(),key=k==='ppi'?'screenPpi':k==='currentDpi'?'currentDpi':k;
   if(['name','brand','cpu','gpu','resolution'].includes(k))out[key]=v;
   else out[key]=v===''?null:Number(v);
-  evidence[key]=el.dataset.edited==='1'?'user-confirmed':(catalogueFor(out)?'device-catalogue':(k==='hz'||k==='resolution'||k==='ram'?'browser-hint':'not-confirmed'));
+  const known=catalogueFor(out),catalogueHas=known&&((key==='name'||key==='brand')||(key==='cpu'&&known.cpu)||(key==='gpu'&&known.gpu)||(key==='ram'&&known.ram)||(key==='size'&&known.sz)||(key==='hz'&&known.hz));
+  evidence[key]=el.dataset.edited==='1'?'user-confirmed':catalogueHas?'device-catalogue':(k==='hz'||k==='resolution'||k==='ram'?'browser-hint':'not-confirmed');
  });
  out.deviceClass=S.deviceClass||'';
  out.specEvidence=evidence;
