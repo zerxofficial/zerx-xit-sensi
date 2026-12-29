@@ -107,7 +107,7 @@ $('#tabs').onclick=e=>{const s=+e.target.dataset.s;if(!s||(s===4&&!S.res))return
 const devOk=()=>S.mode==='my'?!!S.det:!!S.dev;
 $('#back').onclick=()=>go(S.step-1);
 $('#next').onclick=()=>{if(S.step===1&&!devOk())return toast('Choose a device first');if(S.step<3)go(S.step+1);else startGenerate()};
-$$('.opt').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;$$('.opt').forEach(x=>x.classList.toggle('on',x===b));$('#myBox').hidden=S.mode!=='my';$('#otBox').hidden=S.mode==='my';if(S.mode!=='my')runSearch()});
+$$('.opt').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;$$('.opt').forEach(x=>x.classList.toggle('on',x===b));$('#myBox').hidden=S.mode!=='my';$('#otBox').hidden=S.mode==='my';if(S.mode!=='my')runSearch();else if(S.det)fillSpecs(S.det)});
 $('#tc').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;S.tune=t;$$('#tc .chip').forEach(c=>c.classList.toggle('on',c.dataset.t===t))};
 function drawStyles(){$('#psc').innerHTML=Object.entries(cfg.styles).map(([k,v])=>`<button class="chip${k===S.ps?' on':''}" data-k="${k}">${esc(v.n)}</button>`).join('');$('#psd').textContent=cfg.styles[S.ps].d}
 $('#psc').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.ps=k;drawStyles()};
