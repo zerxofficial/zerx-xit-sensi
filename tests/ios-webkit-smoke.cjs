@@ -55,6 +55,19 @@ async function waitForSite(request) {
       throw new Error(`Public page has horizontal overflow: ${JSON.stringify(publicWidth)}`);
     }
 
+    await page.locator('#deviceSpecs').waitFor({ state: 'visible', timeout: 15000 });
+    if (await page.locator('#deviceSpecs [data-spec]').count() !== 10) {
+      throw new Error('Editable device specification form did not render all expected fields');
+    }
+    await page.locator('#mOt').click();
+    await page.locator('#q').fill('Vivo V23e');
+    await page.locator('#sres .row[data-n]').first().waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('#sres .row[data-n]').first().click();
+    await page.locator('#deviceSpecs').waitFor({ state: 'visible' });
+    if (!(await page.locator('[data-spec="name"]').inputValue()).toLowerCase().includes('vivo')) {
+      throw new Error('Selecting a search result did not populate the device specification form');
+    }
+
     const admin = await context.newPage();
     admin.on('pageerror', error => errors.push(`Admin page: ${error.message}`));
     const adminResponse = await admin.goto(base + '/admin', {

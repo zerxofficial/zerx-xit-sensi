@@ -99,7 +99,7 @@ function renderDeviceSpecs(device){
   resolution:device.resolution||((device.w&&device.h)?device.w+' × '+device.h:''),
   ppi:device.ppi||'',currentDpi:device.currentDpi||'',hz:device.hz||(known&&known.hz)||''
  };
- $('[data-spec]').forEach(el=>{const k=el.dataset.spec;el.value=v[k]??''});
+ $('[data-spec]').forEach(el=>{const k=el.dataset.spec;el.value=v[k]??'';delete el.dataset.edited});
  const tier=known&&known.t?known.t:0;
  S.deviceClass=device.deviceClass||(['','entry','mid','flagship'][tier]||'');
  $('#deviceClass [data-class]').forEach(b=>b.classList.toggle('on',b.dataset.class===S.deviceClass));
@@ -108,11 +108,18 @@ function renderDeviceSpecs(device){
  panel.hidden=false;
 }
 function readDeviceSpecs(){
- const out={...(S.mode==='my'?S.det:S.dev)||{}};
- $('[data-spec]').forEach(el=>{const k=el.dataset.spec,v=el.value.trim();if(k==='name'||k==='brand'||k==='cpu'||k==='gpu'||k==='resolution')out[k]=v;else if(v!=='')out[k==='ppi'?'screenPpi':k==='currentDpi'?'currentDpi':k]=Number(v)});
+ const out={...(S.mode==='my'?S.det:S.dev)||{}},evidence={};
+ $('[data-spec]').forEach(el=>{
+  const k=el.dataset.spec,v=el.value.trim(),key=k==='ppi'?'screenPpi':k==='currentDpi'?'currentDpi':k;
+  if(['name','brand','cpu','gpu','resolution'].includes(k))out[key]=v;
+  else out[key]=v===''?null:Number(v);
+  evidence[key]=el.dataset.edited==='1'?'user-confirmed':(catalogueFor(out)?'device-catalogue':(k==='hz'||k==='resolution'||k==='ram'?'browser-hint':'not-confirmed'));
+ });
  out.deviceClass=S.deviceClass||'';
+ out.specEvidence=evidence;
  return out;
 }
+$('[data-spec]').forEach(el=>el.addEventListener('input',()=>{el.dataset.edited='1';$('#specStatus').textContent='EDITED'}));
 function drawDetect(d){const t1=$('.tg.t1');if(t1)t1.textContent=d.brand&&d.brand!=='Other'?'Device detected · '+d.brand:'Device detected';
 const no='Blocked by browser',T=[['Detected device',d.name,1,d.approx||(d.code?(d.known?'Recognized · '+d.code:'Model code '+d.code):'The browser did not share the model')],
 ['Brand',d.brand&&d.brand!=='Other'?d.brand:'',0],['System',d.os+(d.osv?' '+d.osv:''),0],
