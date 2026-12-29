@@ -208,22 +208,3 @@ body{background:#0c0c0c}
   .tabs button { padding-inline:4px; font-size:11px; }
   .card { padding:18px; }
 }
-
-
-/* Generator upgrade: compact editable specification and experience panels. */
-.spec-panel{margin-top:18px;padding:16px;border:1px solid var(--line);background:var(--p2)}
-.spec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.spec-head h3{font-size:15px;margin:0 0 5px}
-.spec-grid,.question-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.spec-grid label,.question-grid label{display:grid;gap:6px;color:var(--mu);font-size:12px}
-.spec-grid input,.spec-grid select,.question-grid select{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:0;background:var(--in);color:var(--tx);outline:0;box-shadow:none}
- .spec-grid input:focus,.spec-grid select:focus,.question-grid select:focus{border-color:var(--line);outline:0;box-shadow:none}
-.question-grid{margin-top:18px}
-.ai-opt{display:flex;align-items:flex-start;gap:12px;margin-top:18px;padding:14px;border:1px solid var(--line);background:var(--p2)}
-.ai-opt input{width:20px;height:20px;accent-color:var(--accent);flex:none;margin-top:2px}
-.ai-opt span{display:grid;gap:4px}.ai-opt small{color:var(--mu);line-height:1.5}
- :where(input,select,textarea,button):focus{box-shadow:none;outline:0}
-:where(input,select,textarea,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:560px){.spec-grid,.question-grid{grid-template-columns:1fr}.spec-head .btn{width:100%}}
-
-.spec-source{display:block;color:var(--mu);font-size:10px;line-height:1.3;text-transform:capitalize}
