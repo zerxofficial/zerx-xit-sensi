@@ -96,8 +96,8 @@ async function aiTune(info){
   'Do not replace sensitivity generation with device settings. Both are required.',
   'Prioritize visitor-entered device specifications over estimates. Use the exact model, screen resolution, refresh rate, RAM, chipset, GPU, PPI, display DPI, Smallest width, OS version, release year and usage duration supplied below.',
    'Use the player profile: experience level, finger layout, aim preference, movement preference, scope preference and reported performance issues. Adapt the sensitivity to these answers instead of returning a generic preset.',
-   'Do not infer hardware condition, battery health or current performance from the manufacture year or usage duration. Treat those as context only.'
-  'Use your general device knowledge to reason about the selected model, but never invent hardware specifications or claim live web research.',
+   'Do not infer hardware condition, battery health or current performance from the manufacture year or usage duration. Treat those as context only.',
+   'Use your general device knowledge to reason about the selected model, but never invent hardware specifications or claim live web research.',
   'Do not copy a generic sensitivity preset or the built-in calculator values.',
   'Choose six practical integer sensitivity values from 1 to 200. Generate Fire Button Size independently from 1 to 100.',
   'Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent.',
