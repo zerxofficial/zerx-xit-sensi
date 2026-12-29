@@ -84,3 +84,6 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 @media(max-width:959px){.ph .live{display:none}}
+
+/* Verification channel manager */
+.channel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:22px 0 12px}.channel-head h3{font:12px var(--mono);letter-spacing:.18em;text-transform:uppercase;margin-bottom:5px}.channel-row{padding:14px;margin:10px 0;background:var(--p1);border:1px solid var(--line)}.channel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.channel-top b{font-size:14px}.channel-row input,.channel-row select,.channel-add input,.channel-add select{width:100%;height:42px;padding:0 12px;border:1px solid var(--line);background:var(--in);outline:0;border-radius:0}.channel-row input:focus,.channel-row select:focus,.channel-add input:focus,.channel-add select:focus{border-color:#c9c9cd}.channel-url{grid-column:1/-1}.channel-add{margin-top:14px;padding:14px;border:1px dashed var(--line2);background:rgba(255,255,255,.015)}.channel-add .f{gap:10px}@media(max-width:639px){.channel-head{align-items:flex-start}.channel-row{padding:12px}.channel-add{padding:12px}}
