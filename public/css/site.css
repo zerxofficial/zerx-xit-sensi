@@ -216,8 +216,8 @@ body{background:#0c0c0c}
 .spec-head h3{font-size:15px;margin:0 0 5px}
 .spec-grid,.question-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .spec-grid label,.question-grid label{display:grid;gap:6px;color:var(--mu);font-size:12px}
-.spec-grid input,.question-grid select{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:0;background:var(--in);color:var(--tx);outline:0;box-shadow:none}
- .spec-grid input:focus,.question-grid select:focus{border-color:var(--line);outline:0;box-shadow:none}
+.spec-grid input,.spec-grid select,.question-grid select{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:0;background:var(--in);color:var(--tx);outline:0;box-shadow:none}
+ .spec-grid input:focus,.spec-grid select:focus,.question-grid select:focus{border-color:var(--line);outline:0;box-shadow:none}
 .question-grid{margin-top:18px}
 .ai-opt{display:flex;align-items:flex-start;gap:12px;margin-top:18px;padding:14px;border:1px solid var(--line);background:var(--p2)}
 .ai-opt input{width:20px;height:20px;accent-color:var(--accent);flex:none;margin-top:2px}
