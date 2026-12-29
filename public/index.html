@@ -45,20 +45,44 @@
 <div class="card gen" id="generator">
 <div class="tabs" role="tablist" id="tabs"><button role="tab" data-s="1" aria-selected="true">1. Device</button><button role="tab" data-s="2" aria-selected="false">2. Play style</button><button role="tab" data-s="3" aria-selected="false">3. Fine tune</button><button role="tab" data-s="4" aria-selected="false">4. Result</button></div>
 
-<section class="pn" id="pn1"><h2>Device</h2><p class="muted">Use this phone, or search any model. Numbers are calculated from hardware details, never random.</p>
+<section class="pn" id="pn1"><h2>Device</h2><p class="muted">Use this phone, or search any model. Add the details you know to improve the profile; unknown values can stay blank.</p>
 <div class="two"><button class="opt on mag" id="mMy" data-m="my"><b>My Device</b><span>Detect automatically</span></button><button class="opt mag" id="mOt" data-m="other"><b>Another Device</b><span>Search any model</span></button></div>
 <div id="myBox"><div class="grid" id="dgrid"><div class="tile wide"><i>Detected device</i><b>Detecting…</b></div></div><p class="note" id="dnote"></p></div>
 <div id="otBox" hidden><label class="sl" for="q">Search any phone</label>
-<div class="sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Brand or model: Vi, Samsung, Redmi Note 13" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" role="combobox" aria-controls="sres" aria-expanded="false"><button id="qx" type="button" aria-label="Clear search" hidden>×</button></div>
+<div class="sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Brand or model: Vivo, Samsung, Redmi Note 13" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" role="combobox" aria-controls="sres" aria-expanded="false"><button id="qx" type="button" aria-label="Clear search" hidden>×</button></div>
 <div class="bchips" id="bchips" aria-label="Phone brands"></div>
 <div class="sres" id="sres" role="listbox" aria-label="Matching devices"></div>
 <div class="pick" id="picked" hidden><span class="mono2" id="pkm">XX</span><div><i>Selected phone</i><b id="pkn"></b><small id="pks"></small></div><button type="button" id="pchg">Change</button></div>
-<p class="muted small">Not listed? Type the exact name and use it as typed. The engine estimates from the brand and model family.</p></div></section>
+<p class="muted small">Not listed? Type the exact name and use it as typed. The engine estimates from the brand and model family.</p></div>
+<div class="profile-card"><h3>Detailed device profile</h3><p class="muted small">Check detected information and correct it if needed. Browser readings are estimates; your phone's Settings app is the best source for exact specifications.</p>
+<div class="f c2">
+<div><label for="specCpu">Processor / chipset</label><input id="specCpu" class="q" maxlength="100" placeholder="e.g. Snapdragon 7s Gen 2"></div>
+<div><label for="specGpu">Graphics processor (GPU)</label><input id="specGpu" class="q" maxlength="100" placeholder="e.g. Adreno 710"></div>
+<div><label for="specRam">RAM (GB)</label><input id="specRam" class="q" type="number" min="1" max="64" step="1" placeholder="8"></div>
+<div><label for="specOs">Android / iOS version</label><input id="specOs" class="q" maxlength="24" placeholder="Android 14"></div>
+<div><label for="specResolution">Screen resolution</label><input id="specResolution" class="q" maxlength="24" placeholder="1080x2400"></div>
+<div><label for="specHz">Display refresh rate (Hz)</label><input id="specHz" class="q" type="number" min="30" max="240" step="1" placeholder="90 or 120"></div>
+<div><label for="specSize">Screen size (inches)</label><input id="specSize" class="q" type="number" min="3" max="9" step="0.1" placeholder="6.5"></div>
+<div><label for="specPpi">Pixel density (PPI)</label><input id="specPpi" class="q" type="number" min="100" max="1000" placeholder="e.g. 395"></div>
+<div><label for="specDpi">Current display density (DPI)</label><input id="specDpi" class="q" type="number" min="120" max="800" placeholder="If known from your settings"></div>
+<div><label for="specSmallest">Smallest width (dp)</label><input id="specSmallest" class="q" type="number" min="240" max="1000" placeholder="Optional Android value"></div>
+<div><label for="specYear">Manufacture / release year</label><input id="specYear" class="q" type="number" min="2005" max="2035" placeholder="e.g. 2023"></div>
+<div><label for="specMonths">How long have you used this phone? (months)</label><input id="specMonths" class="q" type="number" min="0" max="240" placeholder="e.g. 18"></div>
+</div></div></section>
 
-<section class="pn" id="pn2" hidden><h2>Play style</h2><p class="muted">Each style changes the calculated values, not just the label.</p><div class="chips" id="psc"></div><p class="note" id="psd"></p></section>
-<section class="pn" id="pn3" hidden><h2>Fine tuning</h2><p class="muted">Optional. Nudges every value by a fixed step to match your feel.</p>
+<section class="pn" id="pn2" hidden><h2>Play style and experience</h2><p class="muted">Tell the generator how you play and what kind of control feels comfortable.</p><div class="chips" id="psc"></div><p class="note" id="psd"></p>
+<div class="profile-card"><div class="f c2">
+<div><label for="experience">Gameplay experience</label><select id="experience" class="q"><option value="new">New / learning</option><option value="intermediate" selected>Intermediate</option><option value="experienced">Experienced</option><option value="competitive">Competitive / regular ranked</option></select></div>
+<div><label for="fingerLayout">Control layout</label><select id="fingerLayout" class="q"><option value="2-finger">2-finger</option><option value="3-finger">3-finger</option><option value="4-finger" selected>4-finger</option><option value="5-plus">5 or more fingers</option></select></div>
+<div><label for="aimPreference">Preferred aim feel</label><select id="aimPreference" class="q"><option value="controlled">Controlled and steady</option><option value="balanced" selected>Balanced</option><option value="fast">Fast / responsive</option></select></div>
+<div><label for="movementPreference">Movement style</label><select id="movementPreference" class="q"><option value="aggressive">Aggressive / rush</option><option value="balanced" selected>Balanced</option><option value="defensive">Defensive / hold position</option></select></div>
+<div><label for="scopePreference">Most-used aim / scope</label><select id="scopePreference" class="q"><option value="red-dot">Red Dot / close range</option><option value="mixed" selected>Mixed scopes</option><option value="long-range">Long range / sniper</option></select></div>
+<div><label for="performanceIssues">Device or gameplay issues (optional)</label><textarea id="performanceIssues" class="q" rows="3" maxlength="300" placeholder="e.g. frame drops, touch delay, overheating, aim feels too fast"></textarea></div>
+</div></div></section>
+<section class="pn" id="pn3" hidden><h2>Fine tuning</h2><p class="muted">Choose the sensitivity direction that feels closest to your control preference.</p>
 <div class="chips" id="tc"><button class="chip" data-t="-2">Much lower</button><button class="chip" data-t="-1">Lower</button><button class="chip on" data-t="0">Recommended</button><button class="chip" data-t="1">Higher</button><button class="chip" data-t="2">Much higher</button></div>
-<p class="note">Screen size and refresh rate are calibrated automatically on top of this.</p></section>
+<p class="note">Your screen, hardware and answers are used together. Unknown device values are not treated as verified facts.</p>
+<div class="profile-card ai-choice"><label class="ai-check"><input id="useAI" type="checkbox"><span><b>Request AI-generated sensitivity</b><small>Only runs when you tick this box. AI requests do not use the share / verification flow and are rate-limited.</small></span></label><p class="note" id="aiAvailability">Checking AI availability…</p></div></section>
 <section class="pn" id="pn4" hidden><h2>Your personalized sensitivity starting profile</h2><div class="res" id="rows"></div><div id="meta"></div><p class="muted" id="why"></p><section class="device-settings" id="deviceSettings" aria-label="Recommended device settings"><h3>Recommended device settings</h3><div id="deviceSettingsList"></div><p class="muted small" id="deviceSettingsNote"></p></section>
 <div class="acts"><button class="btn" id="cpall">Copy full profile</button><button class="btn" id="again">Generate another</button><a class="btn light" href="#downloads">Get downloads</a></div></section>
 
