@@ -413,7 +413,7 @@ if(p==='generate'){const useAI=!!b.useAI;if(useAI){if(!S.ai.enabled||!AIK())thro
    let o=db.sensiProfiles[cacheKey];
    if(!o||!Array.isArray(o.vals)||o.vals.length!==6){
     o=await aiTune(info);
-    db.sensiProfiles[cacheKey]={t:Date.now(),vals:o.vals,fire:o.fire,note:o.note,sources:o.sources||[],searchSuggestions:o.searchSuggestions||[],deviceResearch:o.deviceResearch||null,deviceSettings:o.deviceSettings};
+    db.sensiProfiles[cacheKey]={t:Date.now(),vals:o.vals,fire:o.fire,note:o.note,sources:o.sources||[],searchSuggestions:o.searchSuggestions||'',deviceResearch:o.deviceResearch||null,searchSuggestions:o.searchSuggestions||[],deviceSettings:o.deviceSettings};
     const entries=Object.entries(db.sensiProfiles);
     if(entries.length>1500){entries.sort((a,b)=>(a[1].t||0)-(b[1].t||0));for(const [key] of entries.slice(0,entries.length-1500))delete db.sensiProfiles[key];}
     save();
