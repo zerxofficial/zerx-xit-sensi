@@ -131,6 +131,7 @@ $('#dgrid').innerHTML=T.map(([k,v,w,s])=>`<div class="tile${w?' wide':''}"><i>${
 $('#rescan').onclick=async()=>{$('#dgrid').innerHTML='<div class="tile wide"><i>Detected device</i><b>Scanning…</b></div>';drawDetect(await detect())};
 $('#dnote').textContent=d.framed&&(!d.code||!d.gpu)?'This preview runs inside a frame, so the browser withholds some phone details. On the live HTTPS site, only browser-supported signals are read.':d.kind?'You are inside an in-app browser ('+d.kind+'). Open the site in Chrome or Safari for the most accurate browser readings.':d.mobile?(d.known?'Matched in the device database. Verify the editable specifications below.':d.code?'Model code read. Review the editable specifications below.':'Your browser hides the exact model. Search your phone under Another Device for a tighter match.'):'This looks like a computer. Use Another Device to pick your phone.';
 renderDeviceSpecs(d);
+}
 
 /* ---------- steps ---------- */
 function go(n){S.step=n;$$('.pn').forEach((p,i)=>p.hidden=i+1!==n);$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.s===n));
