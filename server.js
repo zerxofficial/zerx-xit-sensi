@@ -105,7 +105,7 @@ async function aiTune(info){
   'Generate six Free Fire sensitivity values and a separate fire-button size, plus a deviceResearch object for any missing, verifiable hardware specifications.',
   'Prioritize visitor-entered values; never overwrite or contradict them. For each researched specification, use null if sources disagree or the exact variant cannot be verified.',
   'Use processor class, chipset, GPU, RAM, screen size, resolution, PPI, refresh rate, OS, release year and browser/device signals as available.',
-  'Adapt the sensitivity to the full player profile: experience, finger layout, aim feel, movement, scope, game mode, gyro use, weapon preference, aiming technique and reported issues.',
+  'Adapt the sensitivity to the full player profile: experience, finger layout, aim feel, movement, scope, game mode, gyro use, preferred engagement distance, aiming technique and reported issues.',
   'Do not copy a generic preset or the built-in calculator values. Choose six practical integer sensitivity values from 1 to 200 and Fire Button Size independently from 1 to 100.',
   'Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent.',
   'Do not promise headshots, lower latency or guaranteed performance. Treat every result as a starting point for the player to test.',
@@ -401,7 +401,7 @@ if(p==='generate'){const useAI=!!b.useAI;if(useAI){if(!S.ai.enabled||!AIK())thro
   gpu:gpu||null,
   modelFacts:Object.keys(facts).length?facts:(catalogue.cpu||catalogue.gpu||catalogue.ram||catalogue.resolution?{cpu:cpu||null,gpu:gpu||null,ramGB:ram||null,os:catalogue.os||null,osVersion:catalogue.osv||null,screenResolution:catalogue.resolution||null,screenPpi:catalogue.ppi||null,displayDensityDpi:catalogue.displayDpi||null,smallestWidthDp:catalogue.smallestWidthDp||null,refreshHz:catalogue.hz||null,screenInches:catalogue.sz||null,releaseYear:catalogue.year||null}:null),
   playStyle:r.style,
-  playerProfile:{experience:str(profile.experience,40),fingerLayout:str(profile.fingerLayout,40),aimPreference:str(profile.aimPreference,50),movementPreference:str(profile.movementPreference,50),scopePreference:str(profile.scopePreference,50),gameMode:str(profile.gameMode,40),gyroUse:str(profile.gyroUse,40),weaponPreference:str(profile.weaponPreference,40),aimTechnique:str(profile.aimTechnique,40),performanceIssues:str(profile.performanceIssues,300)},
+  playerProfile:{experience:str(profile.experience,40),fingerLayout:str(profile.fingerLayout,40),aimPreference:str(profile.aimPreference,50),movementPreference:str(profile.movementPreference,50),scopePreference:str(profile.scopePreference,50),gameMode:str(profile.gameMode,40),gyroUse:str(profile.gyroUse,40),engagementRange:str(profile.engagementRange,40),aimTechnique:str(profile.aimTechnique,40),performanceIssues:str(profile.performanceIssues,300)},
   tuning:TUNE_N[tune]
  };
  let recommendedDeviceSettings=deviceSettings(info);
