@@ -372,7 +372,7 @@ if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked
 if(p==='generate'){const useAI=!!b.useAI;if(useAI){if(!S.ai.enabled||!AIK())throw fail(503,'AI generation is unavailable. Ask the site admin to enable the AI engine.');if(!rl('ai-gen:'+ih,5,600000))throw fail(429,'AI generation limit reached. Please wait before trying again.')}else if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
  const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(parseFloat(catalogue.ram),0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',processorClass=str(d.processorClass,20),classTier=({entry:1,mid:2,'upper-mid':2,flagship:3})[processorClass]||0,T=classTier||ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0',profile=b.profile&&typeof b.profile==='object'?b.profile:{};
  const hz=num(d.hz,30,240)||nr.known&&nr.known.hz||0,size=num(d.size,3,9)||nr.known&&nr.known.sz||6.5,r=ZX.calc({tier:T,hz,size,dpr:num(d.dpr,1,5),ps,tune});
- let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
+ let ai=false,note='',sources=[],searchSuggestions='',deviceResearch=null,fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
  const info={
   name:nr.name,
   brand:nr.brand,
@@ -422,7 +422,7 @@ if(p==='generate'){const useAI=!!b.useAI;if(useAI){if(!S.ai.enabled||!AIK())thro
    const aiDs=cleanAiDeviceSettings(o.deviceSettings,info);
 
    recommendedDeviceSettings=deviceSettings(info,aiDs);
-   ai=true;note=o.note||'';sources=o.sources||[];searchSuggestions=o.searchSuggestions||'';
+   ai=true;note=o.note||'';sources=o.sources||[];searchSuggestions=o.searchSuggestions||'';deviceResearch=o.deviceResearch||null;
   }catch(e){
    db.stats.ai.fail++;
    log('ai generation failed',String(e.message).slice(0,100));
