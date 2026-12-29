@@ -53,9 +53,31 @@
 <div class="bchips" id="bchips" aria-label="Phone brands"></div>
 <div class="sres" id="sres" role="listbox" aria-label="Matching devices"></div>
 <div class="pick" id="picked" hidden><span class="mono2" id="pkm">XX</span><div><i>Selected phone</i><b id="pkn"></b><small id="pks"></small></div><button type="button" id="pchg">Change</button></div>
-<p class="muted small">Not listed? Type the exact name and use it as typed. The engine estimates from the brand and model family.</p></div></section>
+<p class="muted small">Not listed? Type the exact name and use it as typed. The engine estimates from the brand and model family.</p></div>
+<div class="spec-panel" id="deviceSpecs" hidden>
+ <div class="spec-head"><div><h3>Confirm device specifications</h3><p class="muted small">Details are prefilled when available. Check them and correct anything you know is wrong before generating.</p></div><span class="spec-status" id="specStatus">REVIEW</span></div>
+ <div class="spec-grid">
+  <label class="spec-field"><span>Device name</span><input data-spec="name" maxlength="60" autocomplete="off"></label>
+  <label class="spec-field"><span>Brand</span><input data-spec="brand" maxlength="40" autocomplete="off"></label>
+  <label class="spec-field"><span>Processor / chipset</span><input data-spec="cpu" maxlength="120" placeholder="Not confirmed"></label>
+  <label class="spec-field"><span>GPU</span><input data-spec="gpu" maxlength="120" placeholder="Not confirmed"></label>
+  <label class="spec-field"><span>RAM (GB)</span><input data-spec="ram" type="number" min="1" max="64" step="1" placeholder="Not confirmed"></label>
+  <label class="spec-field"><span>Screen size (inches)</span><input data-spec="size" type="number" min="4" max="9" step=".1" placeholder="Not confirmed"></label>
+  <label class="spec-field"><span>Screen resolution</span><input data-spec="resolution" maxlength="24" placeholder="e.g. 1080 × 2400"></label>
+  <label class="spec-field"><span>Screen PPI</span><input data-spec="ppi" type="number" min="100" max="1000" placeholder="Not confirmed"></label>
+  <label class="spec-field"><span>Current display DPI</span><input data-spec="currentDpi" type="number" min="100" max="1000" placeholder="Android setting, if known"></label>
+  <label class="spec-field"><span>Refresh rate (Hz)</span><input data-spec="hz" type="number" min="30" max="240" step="1" placeholder="Not confirmed"></label>
+ </div>
+ <div class="spec-class"><span>Processor class</span><div class="chips" id="deviceClass"><button type="button" class="chip" data-class="entry">Entry</button><button type="button" class="chip" data-class="mid">Mid-range</button><button type="button" class="chip" data-class="flagship">Flagship</button><button type="button" class="chip on" data-class="">Auto</button></div></div>
+ <p class="spec-foot" id="specFoot">Browser readings, catalogue estimates and your edits are kept distinct. Physical RAM, chipset, PPI and current DPI are not reliably exposed by most browsers.</p>
+</div></section>
 
-<section class="pn" id="pn2" hidden><h2>Play style</h2><p class="muted">Each style changes the calculated values, not just the label.</p><div class="chips" id="psc"></div><p class="note" id="psd"></p></section>
+<section class="pn" id="pn2" hidden><h2>Play style</h2><p class="muted">Each style changes the calculated values, not just the label.</p><div class="chips" id="psc"></div><p class="note" id="psd"></p>
+<div class="context-panel"><h3>Gaming experience</h3><p class="muted small">This helps Gemini interpret your preferred control feel; it does not change your device specifications.</p>
+<div class="context-group"><span>Free Fire experience</span><div class="chips" id="gameExperience"><button type="button" class="chip on" data-value="regular">Regular</button><button type="button" class="chip" data-value="new">New player</button><button type="button" class="chip" data-value="experienced">Experienced</button><button type="button" class="chip" data-value="competitive">Competitive</button></div></div>
+<div class="context-group"><span>How long have you used this phone?</span><div class="chips" id="phoneAge"><button type="button" class="chip" data-value="under-6-months">Under 6 months</button><button type="button" class="chip" data-value="6-12-months">6–12 months</button><button type="button" class="chip on" data-value="1-2-years">1–2 years</button><button type="button" class="chip" data-value="over-2-years">Over 2 years</button></div></div>
+<div class="context-group"><span>Typical play sessions</span><div class="chips" id="playSession"><button type="button" class="chip" data-value="short">Short</button><button type="button" class="chip on" data-value="regular">Regular</button><button type="button" class="chip" data-value="long">Long</button></div></div>
+</div></section>
 <section class="pn" id="pn3" hidden><h2>Fine tuning</h2><p class="muted">Optional. Nudges every value by a fixed step to match your feel.</p>
 <div class="chips" id="tc"><button class="chip" data-t="-2">Much lower</button><button class="chip" data-t="-1">Lower</button><button class="chip on" data-t="0">Recommended</button><button class="chip" data-t="1">Higher</button><button class="chip" data-t="2">Much higher</button></div>
 <p class="note">Screen size and refresh rate are calibrated automatically on top of this.</p></section>

@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function api(p,b){const r=await fetch('/api/'+p,{method:b===undefined?'GET':'POST',headers:b===undefined?{}:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b),credentials:'same-origin'});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Object.assign(new Error(j.error||'Request failed'),{data:j,status:r.status});return j}
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
 const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m||'Copied'),()=>toast('Copy failed'));
-let cfg={},st={},S={mode:'my',dev:null,ps:'balanced',tune:'0',step:1,res:null,det:null};
+let cfg={},st={},S={mode:'my',dev:null,ps:'balanced',tune:'0',step:1,res:null,det:null,deviceClass:'',context:{gameExperience:'regular',phoneAge:'1-2-years',playSession:'regular'}};
 
 const ld=$('#load'),hideL=()=>{if(!ld)return;ld.classList.add('off');setTimeout(()=>ld.remove(),600)};
 if(document.readyState==='complete')setTimeout(hideL,400);else addEventListener('load',()=>setTimeout(hideL,400));
@@ -89,6 +89,30 @@ let note='';if(os==='iOS'){if(cands){name=cands[0];nr={name,brand:'Apple',known:
 const pm=/Mobi|Android|iPhone/.test(u)||(ud&&ud.mobile);
 const d={name:name||(pm?'Unidentified phone':os+' computer'),code:model,brand,known:!!nr.known,approx:note,os,osv,br:bro.name+(bro.v?' '+bro.v:''),kind:bro.kind,cw,ch,w:Math.round(cw*dpr),h:Math.round(ch*dpr),dpr,ram:n.deviceMemory||0,cores:n.hardwareConcurrency||0,gpu:gpuName(),hz:await hzNow(),touch:n.maxTouchPoints||0,mobile:!!pm,framed:self!==top,detected:true};
 S.det=d;return d}
+function catalogueFor(d){if(!window.ZX||!d)return null;const n=ZX.normalize(d.name||d.code||'');return n&&n.known?n.known:null}
+function renderDeviceSpecs(device){
+ const panel=$('#deviceSpecs');if(!panel||!device)return;
+ const known=catalogueFor(device),v={
+  name:device.name||'',brand:device.brand&&device.brand!=='Other'?device.brand:(known&&known.b)||'',
+  cpu:device.cpu||(known&&known.cpu)||'',gpu:device.gpu||(known&&known.gpu)||'',
+  ram:device.ram||(known&&known.ram)||'',size:device.size||(known&&known.sz)||'',
+  resolution:device.resolution||((device.w&&device.h)?device.w+' × '+device.h:''),
+  ppi:device.ppi||'',currentDpi:device.currentDpi||'',hz:device.hz||(known&&known.hz)||''
+ };
+ $('[data-spec]').forEach(el=>{const k=el.dataset.spec;el.value=v[k]??''});
+ const tier=known&&known.t?known.t:0;
+ S.deviceClass=device.deviceClass||(['','entry','mid','flagship'][tier]||'');
+ $('#deviceClass [data-class]').forEach(b=>b.classList.toggle('on',b.dataset.class===S.deviceClass));
+ $('#specStatus').textContent=known?'CATALOGUE + REVIEW':'BROWSER + REVIEW';
+ $('#specFoot').textContent=known?'Known catalogue fields are prefilled. Values not available in the catalogue remain blank for you to confirm. Browser-only readings are labelled in the notes.':'Only browser-exposed information is prefilled. Unknown physical specifications stay blank instead of being guessed.';
+ panel.hidden=false;
+}
+function readDeviceSpecs(){
+ const out={...(S.mode==='my'?S.det:S.dev)||{}};
+ $('[data-spec]').forEach(el=>{const k=el.dataset.spec,v=el.value.trim();if(k==='name'||k==='brand'||k==='cpu'||k==='gpu'||k==='resolution')out[k]=v;else if(v!=='')out[k==='ppi'?'screenPpi':k==='currentDpi'?'currentDpi':k]=Number(v)});
+ out.deviceClass=S.deviceClass||'';
+ return out;
+}
 function drawDetect(d){const t1=$('.tg.t1');if(t1)t1.textContent=d.brand&&d.brand!=='Other'?'Device detected · '+d.brand:'Device detected';
 const no='Blocked by browser',T=[['Detected device',d.name,1,d.approx||(d.code?(d.known?'Recognized · '+d.code:'Model code '+d.code):'The browser did not share the model')],
 ['Brand',d.brand&&d.brand!=='Other'?d.brand:'',0],['System',d.os+(d.osv?' '+d.osv:''),0],
@@ -98,7 +122,8 @@ const no='Blocked by browser',T=[['Detected device',d.name,1,d.approx||(d.code?(
 const have=T.slice(1).filter(t=>t[1]).length+(d.code||d.approx?1:0),tot=T.length;
 $('#dgrid').innerHTML=T.map(([k,v,w,s])=>`<div class="tile${w?' wide':''}"><i>${k}</i>${v?`<b>${esc(v)}</b>`:`<b class="dim">${no}</b>`}${s?`<span class="sub">${esc(s)}</span>`:''}</div>`).join('')+`<div class="conf wide"><div class="cb"><span style="width:${Math.round(have/tot*100)}%"></span></div><small>${have} of ${tot} signals read from this device</small><button type="button" id="rescan">Rescan</button></div>`;
 $('#rescan').onclick=async()=>{$('#dgrid').innerHTML='<div class="tile wide"><i>Detected device</i><b>Scanning…</b></div>';drawDetect(await detect())};
-$('#dnote').textContent=d.framed&&(!d.code||!d.gpu)?'This preview runs inside a frame, so the browser withholds the phone model, RAM and GPU. On your live HTTPS site they are read directly.':d.kind?'You are inside an in-app browser ('+d.kind+'). Open the site in Chrome or Safari for the most accurate reading.':d.mobile?(d.known?'Matched in the device database.':d.code?'Model code read. Search your phone name under Another Device to tighten the match.':'Your browser hides the exact model. Search your phone under Another Device for a tighter match.'):'This looks like a computer. Use Another Device to pick your phone.'}
+$('#dnote').textContent=d.framed&&(!d.code||!d.gpu)?'This preview runs inside a frame, so the browser withholds some phone details. On the live HTTPS site, only browser-supported signals are read.':d.kind?'You are inside an in-app browser ('+d.kind+'). Open the site in Chrome or Safari for the most accurate browser readings.':d.mobile?(d.known?'Matched in the device database. Verify the editable specifications below.':d.code?'Model code read. Review the editable specifications below.':'Your browser hides the exact model. Search your phone under Another Device for a tighter match.'):'This looks like a computer. Use Another Device to pick your phone.';
+renderDeviceSpecs(d);
 
 /* ---------- steps ---------- */
 function go(n){S.step=n;$$('.pn').forEach((p,i)=>p.hidden=i+1!==n);$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.s===n));
@@ -107,17 +132,20 @@ $('#tabs').onclick=e=>{const s=+e.target.dataset.s;if(!s||(s===4&&!S.res))return
 const devOk=()=>S.mode==='my'?!!S.det:!!S.dev;
 $('#back').onclick=()=>go(S.step-1);
 $('#next').onclick=()=>{if(S.step===1&&!devOk())return toast('Choose a device first');if(S.step<3)go(S.step+1);else startGenerate()};
-$$('.opt').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;$$('.opt').forEach(x=>x.classList.toggle('on',x===b));$('#myBox').hidden=S.mode!=='my';$('#otBox').hidden=S.mode==='my';if(S.mode!=='my')runSearch()});
+$$('.opt').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;$$('.opt').forEach(x=>x.classList.toggle('on',x===b));$('#myBox').hidden=S.mode!=='my';$('#otBox').hidden=S.mode==='my';if(S.mode!=='my')runSearch();else if(S.det)renderDeviceSpecs(S.det)});
 $('#tc').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;S.tune=t;$$('#tc .chip').forEach(c=>c.classList.toggle('on',c.dataset.t===t))};
 function drawStyles(){$('#psc').innerHTML=Object.entries(cfg.styles).map(([k,v])=>`<button class="chip${k===S.ps?' on':''}" data-k="${k}">${esc(v.n)}</button>`).join('');$('#psd').textContent=cfg.styles[S.ps].d}
 $('#psc').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.ps=k;drawStyles()};
+function bindContext(id,key){$('#'+id).onclick=e=>{const b=e.target.closest('[data-value]');if(!b)return;S.context[key]=b.dataset.value;$('#'+id+' .chip').forEach(x=>x.classList.toggle('on',x===b))}}
+bindContext('gameExperience','gameExperience');bindContext('phoneAge','phoneAge');bindContext('playSession','playSession');
+$('#deviceClass').onclick=e=>{const b=e.target.closest('[data-class]');if(!b)return;S.deviceClass=b.dataset.class;$('#deviceClass .chip').forEach(x=>x.classList.toggle('on',x===b))};
 
 /* ---------- device search: instant, runs in the browser (engine.js), prefix match on brand and model ---------- */
 let selB='';
 const mono=n=>String(n).replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase()||'?',TN=['','Entry-level','Mid-range','Flagship'];
 const hl=(t,q)=>{q=q.trim();const i=q?t.toLowerCase().indexOf(q.toLowerCase()):-1;return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
 const meter=t=>`<span class="mt" title="${TN[t]||''}">${[1,2,3].map(i=>`<i class="${i<=t?'on':''}"></i>`).join('')}</span>`;
-const pick=(name,brand,sub)=>{S.dev={name,brand,detected:false};$('#picked').hidden=false;$('#pkm').textContent=mono(brand||name);$('#pkn').textContent=name;$('#pks').textContent=sub||'Estimated from the brand and model family';['#sres','#bchips'].forEach(s=>$(s).hidden=true);$('#q').closest('.sbox').hidden=true;$('#q').value=name};
+const pick=(name,brand,sub)=>{S.dev={name,brand,detected:false};const nr=window.ZX?ZX.normalize(name):null;S.deviceClass=nr&&nr.known?(['','entry','mid','flagship'][nr.known.t]||''):'';$('#picked').hidden=false;$('#pkm').textContent=mono(brand||name);$('#pkn').textContent=name;$('#pks').textContent=sub||'Estimated from the brand and model family';['#sres','#bchips'].forEach(s=>$(s).hidden=true);$('#q').closest('.sbox').hidden=true;$('#q').value=name;renderDeviceSpecs(S.dev)};
 const chips=(list,sel)=>{$('#bchips').hidden=!list.length;$('#bchips').innerHTML=list.map(b=>`<button type="button" data-b="${esc(b)}" class="${b===sel?'on':''}">${esc(b)}</button>`).join('')};
 function runSearch(){if(!window.ZX)return;const q=$('#q').value.trim(),all=ZX.BRANDS.slice().sort((a,b)=>a.localeCompare(b)),box=$('#sres');$('#qx').hidden=!q;$('#sres').hidden=false;$('#q').setAttribute('aria-expanded','true');
 if(!q&&!selB){chips(all,'');box.innerHTML=`<div class="empty"><b>Search ${ZX.LIST.length.toLocaleString('en-US')} phones</b><small>Type a brand or model, or tap a brand above.</small></div>`;return}
@@ -130,7 +158,7 @@ $('#q').onkeydown=e=>{if(e.key==='Enter'&&$('#q').value.trim()){e.preventDefault
 $('#qx').onclick=()=>{$('#q').value='';selB='';S.dev=null;runSearch();$('#q').focus()};
 $('#bchips').onclick=e=>{const b=e.target.closest('button');if(!b)return;selB=selB===b.dataset.b?'':b.dataset.b;S.dev=null;runSearch();if(selB)$('#sres').scrollIntoView({block:'nearest'})};
 $('#sres').onclick=e=>{const b=e.target.closest('.row');if(b)pick(b.dataset.n,b.dataset.b,b.dataset.s)};
-$('#pchg').onclick=()=>{S.dev=null;$('#picked').hidden=true;$('#q').closest('.sbox').hidden=false;$('#q').value='';selB='';runSearch();$('#q').focus()};
+$('#pchg').onclick=()=>{S.dev=null;$('#deviceSpecs').hidden=true;$('#picked').hidden=true;$('#q').closest('.sbox').hidden=false;$('#q').value='';selB='';runSearch();$('#q').focus()};
 
 /* ---------- state, downloads, generate ---------- */
 const sz=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
@@ -166,7 +194,7 @@ $('#rows').oninput=e=>{if(e.target.id==='fireSlider'){const v=Number(e.target.va
 $('#cpall').onclick=()=>{const x=S.res.result,ds=x.deviceSettings||{};const settings=(ds.items||[]).map(v=>v.title+': '+v.value+'\n'+v.detail).join('\n');copy(S.res.device.name+' · '+x.style+'\n'+x.vals.map(v=>v[0]+': '+v[1]).join('\n')+'\n\nRECOMMENDED DEVICE SETTINGS\n'+settings+'\n\n'+(ds.note||''),'Full profile and device settings copied')};
 $('#again').onclick=()=>go(1);
 async function startGenerate(){await refresh();if(st.maintenance)return toast('Generation is paused for maintenance');st.verified?doGenerate():openV()}
-async function doGenerate(){const nx=$('#next');nx.disabled=true;nx.textContent='Calculating…';try{const dev=S.mode==='my'?S.det:S.dev;const r=await api('generate',{device:dev,ps:S.ps,tune:S.tune});st=r.state;showRes(r);drawDl();toast('Profile ready')}catch(e){if(e.status===403){openV()}else toast(e.message)}nx.disabled=false;nx.textContent='Generate my sensitivity'}
+async function doGenerate(){const nx=$('#next');nx.disabled=true;nx.textContent='Calculating…';try{const dev=readDeviceSpecs();const r=await api('generate',{device:dev,ps:S.ps,tune:S.tune,context:S.context});st=r.state;showRes(r);drawDl();toast('Profile ready')}catch(e){if(e.status===403){openV()}else toast(e.message)}nx.disabled=false;nx.textContent='Generate my sensitivity'}
 
 /* ---------- verification modal ---------- */
 const vm=$('#vm');let pend=0,pendAt=0,err='',msg='';
