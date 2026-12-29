@@ -30,7 +30,7 @@ The admin configures and enables Gemini. Visitors must explicitly tick **Request
 The API key stays on the server. `GEMINI_API_KEY` (when set) takes precedence over the admin-saved key. `SECRET_KEY` encrypts keys saved from the admin panel with AES-256-GCM. The AI prompt uses supplied device and gameplay information and does not claim live web research.
 
 ## Admin panel (/admin)
-Pages include dashboard, sensitivity analytics (CSV export), device catalogue management, verification and restricted-device management, announcements, referrals, file publishing, Gemini settings, site branding and account settings. Verification settings support up to 10 named Telegram join links.
+Pages include dashboard, sensitivity analytics (CSV export), device catalogue management, verification and restricted-device management, announcements, referrals, file publishing, Gemini settings, site branding and account settings. Verification settings support up to 20 named join links in total. Each link can independently be WhatsApp or Telegram (for example, WhatsApp channel 1, WhatsApp channel 2, Telegram channel 1 and Telegram channel 2). Visitors must open every configured link before continuing.
 
 ## Security and files
 The server uses HttpOnly / SameSite cookies, CSRF and Origin checks on admin writes, rate limits, strict CSP, security headers, upload size and file-signature checks, storage outside the web root, and download gating. Use HTTPS and persistent storage. Only upload files you own the rights to. Files that modify the game or bypass its protection can get players banned.
