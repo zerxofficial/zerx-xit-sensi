@@ -7,7 +7,7 @@ const TRUST=process.env.TRUST_PROXY==='1',SETUP_TOKEN=process.env.SETUP_TOKEN||'
 fs.mkdirSync(UP,{recursive:true});
 const rnd=n=>crypto.randomBytes(n).toString('hex');
 const DEFAULT_AD='🔥 ZERX XIT SENSI — YOUR FREE FIRE SENSITIVITY TOOL\n\nNeed a sensitivity setup tailored to your device?\n\n🎯 Generate a personalized Free Fire sensitivity profile.\n📱 Get the ZERX Android APK.\n⚡ Get the drag practice file to help improve your drag control and headshot consistency.\n\n📢 JOIN OUR WHATSAPP CHANNEL: the\nhttps://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K\n\n🌐 GENERATE YOUR PROFILE:\nhttps://zerx-xit-sensi.onrender.com/\n\n🚀 Generate. Practice. Improve.\n\nZERX XIT — Built for better gameplay.';
-const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:DEFAULT_AD,code:'ZERX FOR 2027',need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
+const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',channels:[{id:'wa',label:'WhatsApp Channel',url:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K'},{id:'tg',label:'Telegram Community',url:'https://t.me/zerxgaming'}],yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:DEFAULT_AD,code:'ZERX FOR 2027',need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
 let db=DEF();
 db.sensiProfiles=db.sensiProfiles||{};
 let persistState=()=>{};
@@ -330,7 +330,7 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  if(a==='data'&&G)return send(res,200,{settings:S,stats:db.stats,files:db.files,brand:Object.keys(db.brand),log:db.log.slice(-15).reverse(),user:db.admin.user,catalog:ZX.LIST.length,devices:db.devices,notices:S.notices,locks:Object.entries(db.locks).filter(([k,v])=>v>Date.now()).map(([k,v])=>({id:k,until:v,tag:k.slice(0,6).toUpperCase()})),refs:Object.entries(db.stats.refs).sort((a,b)=>b[1]-a[1]).slice(0,10),gens:db.gens.slice().reverse(),ai:{enabled:!!(S.ai.enabled&&AIK()),model:S.ai.model,hasKey:!!AIK(),masked:mask(AIK()),source:process.env.GEMINI_API_KEY?'env':'admin',encrypted:!!SK}});
  if(a==='settings'&&!G){const b=await jbody(req),n={};
   n.title=str(b.title,40)||S.title;n.adText=str(b.adText,1000)||S.adText;n.shareUrl=b.shareUrl?str(b.shareUrl,200):'';if(n.shareUrl&&!URLOK(n.shareUrl))throw fail(400,'Share link must be an https URL');
-  n.wa=str(b.wa,200);n.tg=str(b.tg,200);if(!URLOK(n.wa)||!URLOK(n.tg))throw fail(400,'Channel links must be https URLs');n.yt=str(b.yt,200)||S.yt;if(!URLOK(n.yt))throw fail(400,'YouTube link must be an https URL');
+  n.wa=str(b.wa,200)||S.wa;n.tg=str(b.tg,200)||S.tg;if(!URLOK(n.wa)||!URLOK(n.tg))throw fail(400,'Channel links must be https URLs');n.channels=Array.isArray(b.channels)?b.channels.slice(0,8).map((c,i)=>({id:str(c.id,20).toLowerCase()||('ch'+(i+1)),label:str(c.label,40)||('Channel '+(i+1)),url:str(c.url,200)})):((S.channels&&S.channels.length)?S.channels:[{id:'wa',label:'WhatsApp Channel',url:n.wa},{id:'tg',label:'Telegram Community',url:n.tg}]);if(!n.channels.length)throw fail(400,'Add at least one join channel');const ids=new Set();for(const c of n.channels){if(!/^[a-z0-9_-]{2,20}$/.test(c.id)||ids.has(c.id)||!c.label||!URLOK(c.url))throw fail(400,'Each channel needs a unique id, label and https URL');ids.add(c.id)}n.yt=str(b.yt,200)||S.yt;if(!URLOK(n.yt))throw fail(400,'YouTube link must be an https URL');
   n.code=str(b.code,40);if(!/^[A-Za-z0-9 _-]{4,40}$/.test(n.code))throw fail(400,'Code: 4-40 letters, numbers, spaces, - _');
   n.need=Math.round(num(b.need,1,10));n.gens=Math.round(num(b.gens,1,20));n.gapMs=Math.round(num(b.gapMs,3000,120000));if(!n.need||!n.gens||!n.gapMs)throw fail(400,'Check the numeric fields');n.maintenance=!!b.maintenance;
   Object.assign(S,n);log('settings saved');save();return send(res,200,{ok:true,settings:S})}
@@ -351,9 +351,10 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  throw fail(404,'Not found')}
 if(p.startsWith('brand/')&&G){const k=p.slice(6),c=db.brand[k];if(c&&c.storageKey){try{const o=await getObject(c.storageKey);res.writeHead(200,{'Content-Type':c.mime,'Cache-Control':'public, max-age=300'});return o.Body.pipe(res)}catch(e){throw fail(404,'No image')}}const d=path.join(PUB,'img'),hit=(k==='logo'?['logo.jpg']:k==='maxim'?['maxim.png','maxim.jpg','maxim.webp']:[]).find(x=>fs.existsSync(path.join(d,x)));if(!hit)throw fail(404,'No image');const fp=path.join(d,hit),mime=hit.endsWith('.png')?'image/png':hit.endsWith('.webp')?'image/webp':'image/jpeg';res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=300'});return fs.createReadStream(fp).pipe(res)}
 const s=sessOf(req,res);
-if(p==='config'&&G)return send(res,200,{title:S.title,maxim:!!db.brand.maxim||['maxim.png','maxim.jpg','maxim.webp'].some(x=>fs.existsSync(path.join(PUB,'img',x))),devices:ZX.LIST.length,wa:S.wa,tg:S.tg,yt:S.yt,need:S.need,maintenance:S.maintenance,brands:ZX.BRANDS,custom:customList(),notices:S.notices.filter(n=>n.on).slice(0,3).map(n=>({id:n.id,text:n.text,link:n.link||''})),fx:S.fx,styles:Object.fromEntries(Object.entries(ZX.PS).map(([k,v])=>[k,{n:v.n,d:v.d}]))});
+if(p==='config'&&G)return send(res,200,{title:S.title,maxim:!!db.brand.maxim||['maxim.png','maxim.jpg','maxim.webp'].some(x=>fs.existsSync(path.join(PUB,'img',x))),devices:ZX.LIST.length,wa:S.wa,tg:S.tg,channels:Array.isArray(S.channels)&&S.channels.length?S.channels:[{id:'wa',label:'WhatsApp Channel',url:S.wa},{id:'tg',label:'Telegram Community',url:S.tg}],yt:S.yt,need:S.need,maintenance:S.maintenance,brands:ZX.BRANDS,custom:customList(),notices:S.notices.filter(n=>n.on).slice(0,3).map(n=>({id:n.id,text:n.text,link:n.link||''})),fx:S.fx,styles:Object.fromEntries(Object.entries(ZX.PS).map(([k,v])=>[k,{n:v.n,d:v.d}]))});
 if(p==='state'&&G)return send(res,200,state(req,s));
 if(p==='devices'&&G)return send(res,200,ZX.search(u.searchParams.get('q'),str(u.searchParams.get('brand')||'',20)));
+if(p==='device-specs'&&!G){const b=await jbody(req),name=str(b.name,80);if(!name)throw fail(400,'Choose a phone model');const nr=ZX.normalize(name),catalogue=nr.known||{},facts=DEVICE_FACTS[nr.name]||{};let specs={processorClass:['','entry-level','mid-range','flagship'][num(catalogue.t,0,3)]||'',cpu:str(catalogue.cpu,120)||facts.cpu||'',gpu:str(catalogue.gpu,120)||facts.gpu||'',ramGB:num(catalogue.ram,0,64)||facts.ramGB||null,screenInches:num(catalogue.sz,3,9)||null,refreshHz:num(catalogue.hz,30,240)||null,screenResolution:facts.screenResolution||null,screenPpi:facts.screenPpi||null,currentDpi:null,os:str(catalogue.os,30)||''};let source=nr.known||Object.keys(facts).length?'catalogue':'model-family estimate',note='Catalogue values are partial. Verify chipset, RAM, display density and current DPI on the phone.';if(S.ai.enabled&&AIK()){try{const prompt='Return ONLY JSON with processorClass,cpu,gpu,ramGB,screenInches,screenResolution,screenPpi,refreshHz,os. Use null for uncertain facts. Never guess current Android DPI (return null). No sources or claims of live research. Model: '+name+'; existing hints: '+JSON.stringify(specs);let out,err;for(let attempt=0;attempt<2;attempt++){try{const z=await gem(AIK(),S.ai.model,prompt,16000,true);out=JSON.parse(z.text.trim().replace(/^```(?:json)?\\s*/i,'').replace(/\\s*```$/,''));break}catch(e){err=e;if(attempt===0&&!/HTTP (429|500|502|503|504)|timed out|fetch failed|network/i.test(e.message))break;if(attempt===0)await new Promise(ok=>setTimeout(ok,650))}}if(out&&typeof out==='object'){for(const k of ['processorClass','cpu','gpu','os','screenResolution'])if(typeof out[k]==='string'&&out[k].length<140)specs[k]=out[k];for(const k of ['ramGB','screenInches','screenPpi','refreshHz'])if(Number.isFinite(Number(out[k]))&&out[k]!==null)specs[k]=Number(out[k]);source='AI-assisted estimate';note='AI-assisted model lookup; uncertain values are omitted. Verify every specification before use.'}else if(err)note+=' AI lookup unavailable: '+String(err.message).slice(0,140)}return send(res,200,{specs,source,note})}
 if(p.startsWith('download/')&&G){const f=db.files[p.slice(9)];if(!s.gen)throw fail(403,'Generate your sensitivity first');if(!f||!f.published)throw fail(404,'Not published');
  if(!f.storageKey)throw fail(404,'File missing');db.stats.dl[p.slice(9)]++;save();
  const ext=p.slice(9)==='app'?'.apk':'.zip',nm=(f.name+'-'+f.version).replace(/[^A-Za-z0-9._-]+/g,'_')+ext;
@@ -362,8 +363,8 @@ if(p.startsWith('download/')&&G){const f=db.files[p.slice(9)];if(!s.gen)throw fa
 if(G)throw fail(404,'Not found');
 const b=await jbody(req);
 if(S.maintenance)throw fail(503,'The site is in maintenance mode');
-if(p==='open'){if(b.ch!=='wa'&&b.ch!=='tg')throw fail(400,'Bad channel');s.o[b.ch]=Date.now();save();return send(res,200,state(req,s))}
-if(p==='share/start'){if(!(s.o.wa&&s.o.tg))throw fail(400,'Join both channels first');if(s.sh>=S.need)throw fail(400,'Sharing is complete');if(!rl('sh:'+ih,60,36e5))throw fail(429,'Too many share attempts');s.pend=Date.now();save();return send(res,200,{message:msgOf(req,s)})}
+if(p==='open'){const channels=Array.isArray(S.channels)&&S.channels.length?S.channels:[{id:'wa'},{id:'tg'}];if(!channels.some(c=>c.id===b.ch))throw fail(400,'Bad channel');s.o[b.ch]=Date.now();save();return send(res,200,state(req,s))}
+if(p==='share/start'){const channels=Array.isArray(S.channels)&&S.channels.length?S.channels:[{id:'wa'},{id:'tg'}];if(!channels.every(c=>s.o[c.id]))throw fail(400,'Join all required channels first');if(s.sh>=S.need)throw fail(400,'Sharing is complete');if(!rl('sh:'+ih,60,36e5))throw fail(429,'Too many share attempts');s.pend=Date.now();save();return send(res,200,{message:msgOf(req,s)})}
 if(p==='share/confirm'){const n=Date.now();if(!s.pend)throw fail(400,'Start a share first');const dt=n-s.pend;if(dt<3000)throw fail(400,'Share not completed');s.pend=0;if(n-s.last<S.gapMs)throw fail(429,'Wait a few seconds between shares',{wait:Math.ceil((S.gapMs-(n-s.last))/1000)});
  s.last=n;s.sh++;db.stats.shares++;bump('s');save();return send(res,200,state(req,s))}
 if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked(req,s))throw fail(423,'This device is restricted for 24 hours');if(!rl('vf:'+ih,20,36e5))throw fail(429,'Too many attempts');
@@ -371,7 +372,7 @@ if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked
  s.fails++;db.stats.badCodes++;if(s.fails>=3){s.lock=Date.now()+864e5;db.locks[ih]=s.lock;log('device restricted')}save();throw fail(s.fails>=3?423:400,s.fails>=3?'Too many wrong codes. This device is restricted for 24 hours.':'Wrong code. Attempts left: '+(3-s.fails),{left:Math.max(0,3-s.fails)})}
 if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
  const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',T=ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
- const hz=nr.known?nr.known.hz:num(d.hz,30,240),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:nr.known?nr.known.sz:num(d.size,4,9),dpr:num(d.dpr,1,5),ps,tune});
+ const hz=num(d.hz,30,240)||(nr.known?nr.known.hz:0),r=ZX.calc({tier:T,hz,size:num(d.size,4,9)||(nr.known?nr.known.sz:0),dpr:num(d.dpr,1,5),ps,tune});
  let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
  const info={
   name:nr.name,
@@ -386,7 +387,11 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
   screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),
   screenResolution:facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
-  screenPpi:facts.screenPpi||null,
+  screenPpi:num(d.ppi,100,1000)||facts.screenPpi||null,
+  currentDpi:num(d.dpi,100,1000)||null,
+  processorClass:str(d.processorClass,40)||null,
+  screenResolution:str(d.resolution,40)||facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
+  gameplayContext:b.questionnaire&&typeof b.questionnaire==='object'?Object.fromEntries(Object.entries(b.questionnaire).slice(0,12).map(([k,v])=>[str(k,30),str(v,40)])):null,
   pixelRatio:num(d.dpr,1,5)||null,
   ramGB:ram||null,
   ramEvidence:(facts.ramGB||catalogue.ram)?'model specification catalogue':ram?'browser memory hint':'unknown',
@@ -398,13 +403,13 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   tuning:TUNE_N[tune]
  };
  let recommendedDeviceSettings=deviceSettings(info);
- if(S.ai.enabled){
-  if(!AIK())throw fail(503,'Gemini API key is missing. Add it in Admin AI settings.');
+ if(b.useAI===true){
+  if(!S.ai.enabled||!AIK())throw fail(503,'AI generation is not available. Ask the site admin to enable Gemini; no AI request was made.');
   const cacheKey=crypto.createHash('sha256').update(JSON.stringify({version:3,model:S.ai.model,info})).digest('hex');
   try{
    let o=db.sensiProfiles[cacheKey];
    if(!o||!Array.isArray(o.vals)||o.vals.length!==6){
-    o=await aiTune(info);
+    let lastError;for(let attempt=0;attempt<2;attempt++){try{o=await aiTune(info);lastError=null;break}catch(e){lastError=e;if(attempt===0&&!/HTTP (429|500|502|503|504)|timed out|fetch failed|network/i.test(String(e.message)))break;if(attempt===0)await new Promise(ok=>setTimeout(ok,700))}}if(lastError)throw lastError;
     db.sensiProfiles[cacheKey]={t:Date.now(),vals:o.vals,fire:o.fire,note:o.note,sources:o.sources||[],searchSuggestions:o.searchSuggestions||'',deviceSettings:o.deviceSettings};
     const entries=Object.entries(db.sensiProfiles);
     if(entries.length>1500){entries.sort((a,b)=>(a[1].t||0)-(b[1].t||0));for(const [key] of entries.slice(0,entries.length-1500))delete db.sensiProfiles[key];}
