@@ -113,7 +113,7 @@ function drawStyles(){$('#psc').innerHTML=Object.entries(cfg.styles).map(([k,v])
 $('#psc').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.ps=k;drawStyles()};
 
 /* ---------- device search: instant, runs in the browser (engine.js), prefix match on brand and model ---------- */
-let selB='';
+let selB='',searchFrame=0;
 const mono=n=>String(n).replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase()||'?',TN=['','Entry-level','Mid-range','Flagship'];
 const hl=(t,q)=>{q=q.trim();const i=q?t.toLowerCase().indexOf(q.toLowerCase()):-1;return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
 const meter=t=>`<span class="mt" title="${TN[t]||''}">${[1,2,3].map(i=>`<i class="${i<=t?'on':''}"></i>`).join('')}</span>`;
@@ -125,8 +125,9 @@ if(!q&&!selB){chips(all,'');box.innerHTML=`<div class="empty"><b>Search ${ZX.LIS
 const r=ZX.search(q,selB);chips(selB?all:r.brands,selB);
 const head=selB||(r.brands.length&&r.brands.length<4?r.brands.join(' · '):'Results'),cnt=r.items.length+(r.items.length===1?' phone':' phones');
 box.innerHTML=`<div class="hd"><span>${esc(head)}</span><em>${cnt}</em></div>`+(r.items.length?r.items.map(i=>`<button type="button" class="row" role="option" data-n="${esc(i.name)}" data-b="${esc(i.brand)}" data-s="${esc(i.sub)}"><span class="mono2">${esc(mono(i.brand))}</span><span class="rt"><b>${hl(i.name,q)}</b><small>${esc(i.sub)}</small></span>${meter(i.t)}</button>`).join(''):`<div class="empty"><b>No phone matches “${esc(q)}”</b><small>Check the spelling, or use it as typed below.</small></div>`)+(q?`<button type="button" class="row alt" data-n="${esc(q)}" data-b=""><span class="mono2">+</span><span class="rt"><b>Use “${esc(q)}” as typed</b><small>Not listed. Values are estimated from the brand and model family.</small></span></button>`:'')}
-$('#q').oninput=()=>{selB='';S.dev=null;runSearch()};
-$('#q').onfocus=runSearch;
+const queueSearch=()=>{if(searchFrame)return;searchFrame=requestAnimationFrame(()=>{searchFrame=0;runSearch()})};
+$('#q').oninput=()=>{selB='';S.dev=null;queueSearch()};
+$('#q').onfocus=queueSearch;
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&$('#q').value.trim()){e.preventDefault();const f=$('#sres .row');f?pick(f.dataset.n,f.dataset.b,f.dataset.s):pick($('#q').value.trim(),'')}if(e.key==='Escape')$('#sres').hidden=true};
 $('#qx').onclick=()=>{$('#q').value='';selB='';S.dev=null;runSearch();$('#q').focus()};
 $('#bchips').onclick=e=>{const b=e.target.closest('button');if(!b)return;selB=selB===b.dataset.b?'':b.dataset.b;S.dev=null;runSearch();if(selB)$('#sres').scrollIntoView({block:'nearest'})};
