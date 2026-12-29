@@ -195,6 +195,10 @@ body{background:#0c0c0c}
 .ds-item p{margin:4px 0 0;font-size:12px;line-height:1.55;color:var(--mu)}
 .device-settings #deviceSettingsNote{margin:12px 0 0;font-size:12px;line-height:1.55}
 
+
+/* Keep one clear focus treatment on form controls. The border itself is the focus indicator. */
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0;box-shadow:none;border-color:var(--hi)}
+.sbox:focus-within{outline:0;box-shadow:none;border-color:var(--red)}
 /* Desktop/laptop guardrails: preserve the existing visual style and prevent grid overflow. */
 @media (min-width:821px) {
   .hero { grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); }

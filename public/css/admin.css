@@ -82,5 +82,9 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;max-width:min(92vw,420px);padding:12px 18px;background:var(--tx);color:#0c0c0c;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.22s}#toast.on{opacity:1;transform:translate(-50%,0)}
 .skel{height:90px;background:linear-gradient(90deg,var(--p2),var(--p3),var(--p2));background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* Form controls use their border as the single focus indicator; avoid a second browser outline. */
+.f input:focus-visible,.f select:focus-visible,.f textarea:focus-visible,.q:focus-visible,.cw input:focus-visible{outline:0;box-shadow:none}
+.f input:focus-visible,.f select:focus-visible,.f textarea:focus-visible,.q:focus-visible{border-color:#c9c9cd}
+
 
 @media(max-width:959px){.ph .live{display:none}}

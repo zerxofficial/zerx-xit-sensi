@@ -119,18 +119,20 @@ const hl=(t,q)=>{q=q.trim();const i=q?t.toLowerCase().indexOf(q.toLowerCase()):-
 const meter=t=>`<span class="mt" title="${TN[t]||''}">${[1,2,3].map(i=>`<i class="${i<=t?'on':''}"></i>`).join('')}</span>`;
 const pick=(name,brand,sub)=>{S.dev={name,brand,detected:false};$('#picked').hidden=false;$('#pkm').textContent=mono(brand||name);$('#pkn').textContent=name;$('#pks').textContent=sub||'Estimated from the brand and model family';['#sres','#bchips'].forEach(s=>$(s).hidden=true);$('#q').closest('.sbox').hidden=true;$('#q').value=name};
 const chips=(list,sel)=>{$('#bchips').hidden=!list.length;$('#bchips').innerHTML=list.map(b=>`<button type="button" data-b="${esc(b)}" class="${b===sel?'on':''}">${esc(b)}</button>`).join('')};
-function runSearch(){if(!window.ZX)return;const q=$('#q').value.trim(),all=ZX.BRANDS.slice().sort((a,b)=>a.localeCompare(b)),box=$('#sres');$('#qx').hidden=!q;$('#sres').hidden=false;$('#q').setAttribute('aria-expanded','true');
+let searchRenderKey='';
+function runSearch(){if(!window.ZX)return;const q=$('#q').value.trim(),all=ZX.BRANDS.slice().sort((a,b)=>a.localeCompare(b)),box=$('#sres'),key=q+'\\u0000'+selB;$('#qx').hidden=!q;$('#sres').hidden=false;$('#q').setAttribute('aria-expanded','true');
+if(key===searchRenderKey&&box.childElementCount)return;searchRenderKey=key;
 if(!q&&!selB){chips(all,'');box.innerHTML=`<div class="empty"><b>Search ${ZX.LIST.length.toLocaleString('en-US')} phones</b><small>Type a brand or model, or tap a brand above.</small></div>`;return}
 const r=ZX.search(q,selB);chips(selB?all:r.brands,selB);
 const head=selB||(r.brands.length&&r.brands.length<4?r.brands.join(' · '):'Results'),cnt=r.items.length+(r.items.length===1?' phone':' phones');
-box.innerHTML=`<div class="hd"><span>${esc(head)}</span><em>${cnt}</em></div>`+(r.items.length?r.items.map(i=>`<button type="button" class="row" role="option" data-n="${esc(i.name)}" data-b="${esc(i.brand)}" data-s="${esc(i.sub)}"><span class="mono2">${esc(mono(i.brand))}</span><span class="rt"><b>${hl(i.name,q)}</b><small>${esc(i.sub)}</small></span>${meter(i.t)}</button>`).join(''):`<div class="empty"><b>No phone matches “${esc(q)}”</b><small>Check the spelling, or use it as typed below.</small></div>`)+(q?`<button type="button" class="row alt" data-n="${esc(q)}" data-b=""><span class="mono2">+</span><span class="rt"><b>Use “${esc(q)}” as typed</b><small>Not listed. Values are estimated from the brand and model family.</small></span></button>`:'')}
-$('#q').oninput=()=>{selB='';S.dev=null;runSearch()};
-$('#q').onfocus=runSearch;
-$('#q').onkeydown=e=>{if(e.key==='Enter'&&$('#q').value.trim()){e.preventDefault();const f=$('#sres .row');f?pick(f.dataset.n,f.dataset.b,f.dataset.s):pick($('#q').value.trim(),'')}if(e.key==='Escape')$('#sres').hidden=true};
-$('#qx').onclick=()=>{$('#q').value='';selB='';S.dev=null;runSearch();$('#q').focus()};
-$('#bchips').onclick=e=>{const b=e.target.closest('button');if(!b)return;selB=selB===b.dataset.b?'':b.dataset.b;S.dev=null;runSearch();if(selB)$('#sres').scrollIntoView({block:'nearest'})};
+box.innerHTML=`<div class="hd"><span>${esc(head)}</span><em>${cnt}</em></div>`+(r.items.length?r.items.slice(0,80).map(i=>`<button type="button" class="row" role="option" data-n="${esc(i.name)}" data-b="${esc(i.brand)}" data-s="${esc(i.sub)}"><span class="mono2">${esc(mono(i.brand))}</span><span class="rt"><b>${hl(i.name,q)}</b><small>${esc(i.sub)}</small></span>${meter(i.t)}</button>`).join(''):`<div class="empty"><b>No phone matches “${esc(q)}”</b><small>Check the spelling, or use it as typed below.</small></div>`)+(q?`<button type="button" class="row alt" data-n="${esc(q)}" data-b=""><span class="mono2">+</span><span class="rt"><b>Use “${esc(q)}” as typed</b><small>Not listed. Values are estimated from the brand and model family.</small></span></button>`:'')}
+$('#q').oninput=()=>{selB='';S.dev=null;searchRenderKey='';runSearch()};
+$('#q').onfocus=()=>{if($('#sres').hidden)runSearch()};
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&$('#q').value.trim()){e.preventDefault();const f=$('#sres .row');f?pick(f.dataset.n,f.dataset.b,f.dataset.s):pick($('#q').value.trim(),'')}if(e.key==='Escape'){$('#sres').hidden=true;$('#q').setAttribute('aria-expanded','false')}};
+$('#qx').onclick=()=>{$('#q').value='';selB='';S.dev=null;searchRenderKey='';runSearch();$('#q').focus()};
+$('#bchips').onclick=e=>{const b=e.target.closest('button');if(!b)return;selB=selB===b.dataset.b?'':b.dataset.b;S.dev=null;searchRenderKey='';runSearch();if(selB)$('#sres').scrollIntoView({block:'nearest'})};
 $('#sres').onclick=e=>{const b=e.target.closest('.row');if(b)pick(b.dataset.n,b.dataset.b,b.dataset.s)};
-$('#pchg').onclick=()=>{S.dev=null;$('#picked').hidden=true;$('#q').closest('.sbox').hidden=false;$('#q').value='';selB='';runSearch();$('#q').focus()};
+$('#pchg').onclick=()=>{S.dev=null;$('#picked').hidden=true;$('#q').closest('.sbox').hidden=false;$('#q').value='';selB='';searchRenderKey='';runSearch();$('#q').focus()};
 
 /* ---------- state, downloads, generate ---------- */
 const sz=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
