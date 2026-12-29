@@ -225,3 +225,5 @@ body{background:#0c0c0c}
  :where(input,select,textarea,button):focus{box-shadow:none;outline:0}
 :where(input,select,textarea,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:560px){.spec-grid,.question-grid{grid-template-columns:1fr}.spec-head .btn{width:100%}}
+
+.spec-source{display:block;color:var(--mu);font-size:10px;line-height:1.3;text-transform:capitalize}
