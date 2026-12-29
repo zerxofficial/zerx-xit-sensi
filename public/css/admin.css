@@ -91,3 +91,12 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{
 
 /* Combined WhatsApp and Telegram join-link editor */
 .join-row{grid-template-columns:minmax(120px,.8fr) minmax(140px,1fr) minmax(0,1.6fr) auto}.join-row .q{width:100%}@media(max-width:650px){.join-row{grid-template-columns:1fr}.join-row .btn{justify-self:start}}
+
+
+/* Admin mobile forms: prevent doubled focus rings on inputs and selects. */
+.f input:focus,.f select:focus,.f textarea:focus,.q:focus,
+.f input:focus-visible,.f select:focus-visible,.f textarea:focus-visible,.q:focus-visible {
+  outline:0!important;
+  box-shadow:none!important;
+  border-color:#c9c9cd!important;
+}
