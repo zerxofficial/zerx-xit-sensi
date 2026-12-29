@@ -1,4 +1,4 @@
-name: Generator patch checks # rerun after final generator changes
+name: Generator patch checks # final validation after source and admin updates
 on:
   push:
     branches:
