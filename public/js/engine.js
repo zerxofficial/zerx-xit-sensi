@@ -45,8 +45,8 @@ rank.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});out.items=rank.slice(0,400
 function tier(nr,ram,cores,gpu,cpu){
 if(nr.known)return nr.known.t;
 var t=String(nr.name||'').toLowerCase(),chip=String(cpu||'').toLowerCase(),graphics=String(gpu||'').toLowerCase(),all=chip+' '+graphics;
-if(/snapdragon\s*8(?:\s*(?:gen|elite|\+)?\s*[1-9])?|dimensity\s*(?:9\d{3}|8[0-9]\d{2})|apple\s*a(?:1[4-9]|[2-9]\d)|exynos\s*2[2-5]\d{2}|tensor\s*g[3-9]|kirin\s*9\d{3}|adreno\s*(?:7[4-9]\d|8\d{2})|mali-g7[15]\d|mali-g9/i.test(all))return 3;
-if(/snapdragon\s*(?:7\d{2}|6\s*gen\s*[1-4]|6\d{2})|dimensity\s*(?:7\d{3}|8\d{2,3})|helio\s*g(?:9\d|1\d{2})|apple\s*a(?:12|13)\b|exynos\s*(?:1[3-9]\d{2}|2[0-1]\d{2})|tensor\s*g[12]|adreno\s*6\d{2}|mali-g6[89]\d/i.test(all))return 2;
+if(/snapdragon\s*8(?:\s*(?:gen|elite|\+)?\s*[1-9])?|dimensity\s*9\d{3}|apple\s*a(?:1[4-9]|[2-9]\d)|exynos\s*2[2-5]\d{2}|tensor\s*g[3-9]|kirin\s*9\d{3}|adreno\s*(?:7[4-9]\d|8\d{2})|mali-g7[15]\d|mali-g9/i.test(all))return 3;
+if(/snapdragon\s*(?:8s\s*gen\s*[1-9]|7\d{2}|6\s*gen\s*[1-4]|6\d{2})|dimensity\s*(?:7\d{3}|8\d{2,3})|helio\s*g(?:9\d|1\d{2})|apple\s*a(?:12|13)\b|exynos\s*(?:1[3-9]\d{2}|2[0-1]\d{2})|tensor\s*g[12]|adreno\s*6\d{2}|mali-g6[89]\d/i.test(all))return 2;
 if(/snapdragon\s*4\d{2}|helio\s*[ap]\d{2}|unisoc|dimensity\s*6\d{2}|mali-g5\d/i.test(all))return 1;
 if(/itel|tecno spark|infinix hot|redmi a|redmi \d+c|galaxy a0|poco c|galaxy a1\d/.test(t))return 1;
 if(/iphone 1[3-9]|pro max|ultra|galaxy s2|pixel [6-9]|oneplus|fold|flip/.test(t))return 3;
