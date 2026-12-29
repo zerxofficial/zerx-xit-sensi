@@ -111,7 +111,7 @@ async function aiTune(info){
   'DEVICE PROFILE: '+JSON.stringify(info)
  ].join(' ');
  const generated=await gem(AIK(),db.settings.ai.model,prompt,25000,true);
- const raw=generated.text.trim().replace(/^\x60\x60\x60(?:json)?\\s*/i,'').replace(/\\s*\x60\x60\x60$/,'');
+ const raw=generated.text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');
  let o;try{o=JSON.parse(raw)}catch{throw new Error('Gemini returned invalid JSON')}
  if(!o||!Array.isArray(o.values)||o.values.length!==6||!Number.isFinite(Number(o.fire)))throw new Error('Gemini returned the wrong sensitivity shape');
  const v=o.values.map(x=>{x=Number(x);if(!Number.isFinite(x))throw new Error('Gemini returned a non-number');return Math.max(1,Math.min(200,Math.round(x)))});
@@ -230,7 +230,7 @@ const fail=(c,m,d)=>Object.assign(new Error(m),{code:c,data:d});
 const jbody=req=>new Promise((ok,no)=>{let b=[],n=0;req.on('data',c=>{n+=c.length;if(n>20000){no(fail(413,'Request too large'));req.destroy()}else b.push(c)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(b).toString()||'{}'))}catch{no(fail(400,'Invalid JSON'))}})});
 const str=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
 const num=(v,lo,hi)=>{v=+v;return isFinite(v)&&v>=lo&&v<=hi?v:0};
-const ramGb=v=>{if(typeof v==='number')return num(v,0,64);const m=String(v||'').match(/(\\d+(?:\\.\\d+)?)/);return m?num(m[1],0,64):0};
+const ramGb=v=>{if(typeof v==='number')return num(v,0,64);const m=String(v||'').match(/(\d+(?:\.\d+)?)/);return m?num(m[1],0,64):0};
 const eq=(a,b)=>{const x=crypto.createHash('sha256').update(String(a)).digest(),y=crypto.createHash('sha256').update(String(b)).digest();return crypto.timingSafeEqual(x,y)};
 const hashPw=(p,s)=>crypto.scryptSync(p,s,64).toString('hex');
 function sessOf(req,res){const id=cookies(req).zx_sid;let s=id&&sess.get(id);if(!s){const n=rnd(18);s={id:n,o:{},sh:0,last:0,pend:0,ok:false,gens:0,fails:0,gen:0,lock:0,seen:0};sess.set(n,s);db.stats.sessions++;bump('v')}s.seen=Date.now();sessionsDirty=true;setCookie(req,res,'zx_sid',s.id,{ss:'Lax',age:2592000});if(!id||!sess.has(id))save();return s}
