@@ -73,7 +73,7 @@ async function gem(key,model,prompt,ms,jsonMode=false,googleSearch=false){
   try{
    const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0}};
    if(jsonMode)body.generationConfig.responseMimeType='application/json';
-   if(googleSearch)body.tools=[{google_search:{}}];
+   if(googleSearch)body.tools=[{googleSearch:{}}];
    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
    const j=await r.json().catch(()=>({}));
    if(!r.ok){
@@ -88,7 +88,8 @@ async function gem(key,model,prompt,ms,jsonMode=false,googleSearch=false){
    if(!textOut)throw new Error('Gemini returned an empty response');
    const chunks=c&&c.groundingMetadata&&c.groundingMetadata.groundingChunks||[];
    const sources=chunks.map(x=>x.web).filter(x=>x&&/^https:\/\//i.test(x.uri||'')).map(x=>({title:str(x.title,120)||'Device specification source',url:str(x.uri,500)})).slice(0,8);
-   return{text:textOut,sources};
+   const meta=c&&c.groundingMetadata||{},searchQueries=Array.isArray(meta.webSearchQueries)?meta.webSearchQueries.map(x=>str(x,160)).filter(Boolean).slice(0,6):[];
+   return{text:textOut,sources,searchQueries};
   }catch(e){
    lastError=e;
    if(attempt===0&&(e.name==='AbortError'||/fetch failed|network|socket|timed out/i.test(String(e.message)))){await new Promise(resolve=>setTimeout(resolve,900));continue}
@@ -126,7 +127,7 @@ async function aiTune(info){
  for(let i=1;i<5;i++)if(v[i]>v[i-1])v[i]=v[i-1];
  const fire=Math.max(1,Math.min(100,Math.round(Number(o.fire))));
  const ds=cleanAiDeviceSettings(o.deviceSettings,info),note=str(o.note,140);
- return{vals:v,fire,note:(note?note+' · ':'')+'AI-generated with grounded device research where sources were available.',sources:generated.sources||[],deviceResearch:cleanAiDeviceResearch(o.deviceResearch,info,generated.sources||[]),searchSuggestions:'',deviceSettings:ds};
+ return{vals:v,fire,note:(note?note+' · ':'')+'AI-generated with grounded device research where sources were available.',sources:generated.sources||[],deviceResearch:cleanAiDeviceResearch(o.deviceResearch,info,generated.sources||[]),searchSuggestions:generated.searchQueries||[],deviceSettings:ds};
 }
 function cleanAiDeviceResearch(raw,info,sources){
  if(!raw||typeof raw!=='object')return null;
@@ -412,7 +413,7 @@ if(p==='generate'){const useAI=!!b.useAI;if(useAI){if(!S.ai.enabled||!AIK())thro
    let o=db.sensiProfiles[cacheKey];
    if(!o||!Array.isArray(o.vals)||o.vals.length!==6){
     o=await aiTune(info);
-    db.sensiProfiles[cacheKey]={t:Date.now(),vals:o.vals,fire:o.fire,note:o.note,sources:o.sources||[],searchSuggestions:o.searchSuggestions||'',deviceResearch:o.deviceResearch||null,deviceSettings:o.deviceSettings};
+    db.sensiProfiles[cacheKey]={t:Date.now(),vals:o.vals,fire:o.fire,note:o.note,sources:o.sources||[],searchSuggestions:o.searchSuggestions||'',deviceResearch:o.deviceResearch||null,searchSuggestions:o.searchSuggestions||[],deviceSettings:o.deviceSettings};
     const entries=Object.entries(db.sensiProfiles);
     if(entries.length>1500){entries.sort((a,b)=>(a[1].t||0)-(b[1].t||0));for(const [key] of entries.slice(0,entries.length-1500))delete db.sensiProfiles[key];}
     save();

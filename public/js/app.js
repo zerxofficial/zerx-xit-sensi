@@ -146,6 +146,7 @@ $('#meta').innerHTML=`<p><span class="tag on">${esc(r.device.name)}</span><span 
 const why=$('#why');
 why.textContent='Your personalized sensitivity starting profile, calculated from '+(['','entry-level','mid-range','flagship'][x.tier])+' hardware, '+x.hz+' Hz and the '+x.style+' style. Fine-tune each value in training mode. Not a guaranteed result.'+(x.ai?' Refined by Gemini AI'+(x.note?': '+x.note:'.'):'');
 if(x.ai&&x.deviceResearch&&x.deviceResearch.sources&&x.deviceResearch.sources.length){why.append(document.createTextNode(' Missing device details were researched from '+x.deviceResearch.sources.length+' web source(s). Check the links below and confirm your exact variant. '))}
+if(x.ai&&Array.isArray(x.searchSuggestions)&&x.searchSuggestions.length){why.append(document.createTextNode(' Google searches used: '+x.searchSuggestions.join(' · ')+'. '))}
 if(x.ai&&Array.isArray(x.sources)&&x.sources.length){
  why.append(document.createTextNode(' Research sources: '));
  let added=0;
