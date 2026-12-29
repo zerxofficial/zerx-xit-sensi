@@ -250,7 +250,7 @@ function deviceSettings(info,ai){
 }
 const bump=
 k=>{const h=String(Math.floor(Date.now()/36e5)),H=db.stats.hourly;(H[h]=H[h]||{v:0,g:0,s:0,o:0})[k]++;const ks=Object.keys(H);if(ks.length>72)ks.sort().slice(0,ks.length-72).forEach(x=>delete H[x])};
-const customList=()=>db.devices.map(d=>({b:d.brand,m:d.model,t:d.gam>=80?3:d.gam>=50?2:1,hz:d.hz||60,sz:d.sz||6.5,cpu:d.cpu||'',ram:d.ram||'',gpu:d.gpu||'',os:d.os||'',c:1}));
+const customList=()=>db.devices.map(d=>({b:d.brand,m:d.model,t:d.gam>=80?3:d.gam>=50?2:1,hz:d.hz||60,sz:d.sz||6.5,cpu:d.cpu||'',ram:d.ram||'',gpu:d.gpu||'',os:d.os||'',osv:d.osv||'',resolution:d.resolution||'',ppi:d.ppi||0,displayDpi:d.displayDpi||0,smallestWidthDp:d.smallestWidthDp||0,year:d.year||0,c:1}));
 ZX.setCustom(customList());
 db.deviceSessions=db.deviceSessions||{};db.adminSessions=db.adminSessions||{};const hits=new Map(),sess=new Map(Object.entries(db.deviceSessions)),adm=new Map(Object.entries(db.adminSessions));let sessionsDirty=false;persistState=()=>{db.deviceSessions=Object.fromEntries(sess);db.adminSessions=Object.fromEntries(adm)};
 const rl=(k,max,win)=>{const n=Date.now();let h=hits.get(k);if(!h||n>h.t){h={c:0,t:n+win};hits.set(k,h)}return++h.c<=max};
@@ -320,7 +320,7 @@ if(p.startsWith('admin/')){const a=p.slice(6);
   let online=0;for(const x of sess.values())if(now-x.seen<3e5)online++;
   return send(res,200,{now,online,series,gens:db.gens.slice(-100).reverse(),log:db.log.slice(-14).reverse(),stats:db.stats})}
  if(a==='device'&&!G){const b=await jbody(req),brand=str(b.brand,30),model=str(b.model,50);if(!brand||!model)throw fail(400,'Brand and model are required');
-  const d={id:/^[a-f0-9]{8,24}$/.test(b.id||'')?b.id:rnd(6),brand,model,cpu:str(b.cpu,40),gpu:str(b.gpu,40),ram:str(b.ram,12),os:str(b.os,20),hz:Math.round(num(b.hz,30,240))||60,perf:Math.round(num(b.perf,0,100)),gam:Math.round(num(b.gam,0,100)),sz:+(num(b.sz,3,9)||6.5).toFixed(2)};
+  const d={id:/^[a-f0-9]{8,24}$/.test(b.id||'')?b.id:rnd(6),brand,model,cpu:str(b.cpu,100),gpu:str(b.gpu,100),ram:str(b.ram,12),os:str(b.os,20),osv:str(b.osv,24),resolution:str(b.resolution,24),ppi:Math.round(num(b.ppi,100,1000)),displayDpi:Math.round(num(b.displayDpi,120,800)),smallestWidthDp:Math.round(num(b.smallestWidthDp,240,1000)),year:Math.round(num(b.year,2005,2035)),hz:Math.round(num(b.hz,30,240))||60,perf:Math.round(num(b.perf,0,100)),gam:Math.round(num(b.gam,0,100)),sz:+(num(b.sz,3,9)||6.5).toFixed(2)};
   const i=db.devices.findIndex(x=>x.id===d.id||(x.brand.toLowerCase()===brand.toLowerCase()&&x.model.toLowerCase()===model.toLowerCase()));if(i>=0)db.devices[i]=Object.assign(d,{id:db.devices[i].id});else{if(db.devices.length>=500)throw fail(400,'Device limit reached (500)');db.devices.push(d)}
   ZX.setCustom(customList());log('device saved',brand+' '+model);save();return send(res,200,{ok:true,devices:db.devices})}
  if(a==='device-del'&&!G){const b=await jbody(req);db.devices=db.devices.filter(x=>x.id!==b.id);ZX.setCustom(customList());log('device removed');save();return send(res,200,{ok:true,devices:db.devices})}
@@ -387,13 +387,13 @@ if(p==='generate'){const useAI=!!b.useAI;if(useAI){if(!S.ai.enabled||!AIK())thro
   refreshHz:hz||null,
   refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
   screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),
-  screenResolution:str(d.resolution,30)||facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
-  screenPpi:num(d.ppi,100,1000)||facts.screenPpi||null,
-  displayDensityDpi:num(d.displayDpi,120,800)||null,
-  smallestWidthDp:num(d.smallestWidthDp,240,1000)||null,
+  screenResolution:str(d.resolution,30)||facts.screenResolution||str(catalogue.resolution,30)||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
+  screenPpi:num(d.ppi,100,1000)||facts.screenPpi||num(catalogue.ppi,100,1000)||null,
+  displayDensityDpi:num(d.displayDpi,120,800)||num(catalogue.displayDpi,120,800)||null,
+  smallestWidthDp:num(d.smallestWidthDp,240,1000)||num(catalogue.smallestWidthDp,240,1000)||null,
   pixelRatio:num(d.dpr,1,5)||null,
-  androidVersion:str(d.osv,30)||null,
-  manufactureYear:num(d.manufactureYear,2005,2035)||null,
+  androidVersion:str(d.osv,30)||str(catalogue.osv,30)||null,
+  manufactureYear:num(d.manufactureYear,2005,2035)||num(catalogue.year,2005,2035)||null,
   usageMonths:num(d.usageMonths,0,240)||null,
   ramGB:ram||null,
   ramEvidence:(facts.ramGB||catalogue.ram)?'model specification catalogue':ram?'browser memory hint':'unknown',
