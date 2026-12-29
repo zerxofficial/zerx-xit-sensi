@@ -54,7 +54,7 @@
 <div class="sres" id="sres" role="listbox" aria-label="Matching devices"></div>
 <div class="pick" id="picked" hidden><span class="mono2" id="pkm">XX</span><div><i>Selected phone</i><b id="pkn"></b><small id="pks"></small></div><button type="button" id="pchg">Change</button></div>
 <p class="muted small">Not listed? Type the exact name and use it as typed. The engine estimates from the brand and model family.</p></div>
-<div class="profile-card"><h3>Detailed device profile</h3><p class="muted small">We automatically fill specifications available for the selected phone. Check every value against your device settings; if anything is missing or incorrect, edit it below. Values that cannot be confirmed are left blank rather than guessed.</p>
+<div class="profile-card"><h3>Detailed device profile</h3><p class="muted small">Known phone specifications and browser-readable signals are filled automatically. During an AI request, the generator can research missing model specifications and add sourced values. Check the exact model variant and edit anything incorrect. Browsers cannot read your current Android DPI or Smallest width, so enter those manually if you know them.</p>
 <div class="f c2">
 <div><label for="specCpu">Processor / chipset</label><input id="specCpu" class="q" maxlength="100" placeholder="e.g. Snapdragon 7s Gen 2"></div>
 <div><label for="specGpu">Graphics processor (GPU)</label><input id="specGpu" class="q" maxlength="100" placeholder="e.g. Adreno 710"></div>
@@ -64,8 +64,8 @@
 <div><label for="specHz">Display refresh rate (Hz)</label><input id="specHz" class="q" type="number" min="30" max="240" step="1" placeholder="90 or 120"></div>
 <div><label for="specSize">Screen size (inches)</label><input id="specSize" class="q" type="number" min="3" max="9" step="0.1" placeholder="6.5"></div>
 <div><label for="specPpi">Pixel density (PPI)</label><input id="specPpi" class="q" type="number" min="100" max="1000" placeholder="e.g. 395"></div>
-<div><label for="specDpi">Current display density (DPI)</label><input id="specDpi" class="q" type="number" min="120" max="800" placeholder="If known from your settings"></div>
-<div><label for="specSmallest">Smallest width (dp)</label><input id="specSmallest" class="q" type="number" min="240" max="1000" placeholder="Optional Android value"></div>
+<div><label for="specDpi">Current display density (DPI · manual)</label><input id="specDpi" class="q" type="number" min="120" max="800" placeholder="If known from your settings"></div>
+<div><label for="specSmallest">Smallest width (dp · manual)</label><input id="specSmallest" class="q" type="number" min="240" max="1000" placeholder="Optional Android value"></div>
 <div><label for="specYear">Manufacture / release year</label><input id="specYear" class="q" type="number" min="2005" max="2035" placeholder="e.g. 2023"></div>
 <div><label for="specMonths">How long have you used this phone? (months)</label><input id="specMonths" class="q" type="number" min="0" max="240" placeholder="e.g. 18"></div>
 </div></div></section>
