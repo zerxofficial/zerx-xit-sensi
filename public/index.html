@@ -47,7 +47,7 @@
 
 <section class="pn" id="pn1"><h2>Device</h2><p class="muted">Use this phone, or search any model. Numbers are calculated from hardware details, never random.</p>
 <div class="two"><button class="opt on mag" id="mMy" data-m="my"><b>My Device</b><span>Detect automatically</span></button><button class="opt mag" id="mOt" data-m="other"><b>Another Device</b><span>Search any model</span></button></div>
-<div id="myBox"><div class="grid" id="dgrid"><div class="tile wide"><i>Detected device</i><b>Detecting…</b></div></div><p class="note" id="dnote"></p>
+<div id="myBox"><div class="grid" id="dgrid"><div class="tile wide"><i>Detected device</i><b>Detecting…</b></div></div><p class="note" id="dnote"></p></div>
 <div class="spec-panel"><div class="spec-head"><div><h3>Device specifications</h3><p class="muted small">Known catalogue values are prefilled. Browser-only readings and estimates are labelled; check and correct every field.</p></div><button type="button" class="btn" id="specLookup">Look up specs</button></div><div class="spec-grid" id="specGrid">
 <label>Processor class<input data-spec="processorClass" placeholder="e.g. flagship / mid-range"></label>
 <label>Chipset / CPU<input data-spec="cpu" placeholder="Chipset name"></label>
@@ -60,7 +60,6 @@
 <label>Refresh rate (Hz)<input data-spec="hz" type="number" min="30" max="240"></label>
 <label>OS / version<input data-spec="os" placeholder="Android 15"></label>
 </div><p class="note" id="specNote">Physical chipset, RAM, PPI and Android DPI are not reliably exposed by browsers. Enter or correct these manually when needed.</p></div>
-</div>
 <div id="otBox" hidden><label class="sl" for="q">Search any phone</label>
 <div class="sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Brand or model: Vi, Samsung, Redmi Note 13" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" role="combobox" aria-controls="sres" aria-expanded="false"><button id="qx" type="button" aria-label="Clear search" hidden>×</button></div>
 <div class="bchips" id="bchips" aria-label="Phone brands"></div>
