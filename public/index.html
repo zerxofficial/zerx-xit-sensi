@@ -49,16 +49,16 @@
 <div class="two"><button class="opt on mag" id="mMy" data-m="my"><b>My Device</b><span>Detect automatically</span></button><button class="opt mag" id="mOt" data-m="other"><b>Another Device</b><span>Search any model</span></button></div>
 <div id="myBox"><div class="grid" id="dgrid"><div class="tile wide"><i>Detected device</i><b>Detecting…</b></div></div><p class="note" id="dnote"></p></div>
 <div class="spec-panel"><div class="spec-head"><div><h3>Device specifications</h3><p class="muted small">Known catalogue values are prefilled. Browser-only readings and estimates are labelled; check and correct every field.</p></div><button type="button" class="btn" id="specLookup">Look up specs</button></div><div class="spec-grid" id="specGrid">
-<label>Processor class<input data-spec="processorClass" placeholder="e.g. flagship / mid-range"></label>
-<label>Chipset / CPU<input data-spec="cpu" placeholder="Chipset name"></label>
-<label>GPU<input data-spec="gpu" placeholder="Graphics processor"></label>
-<label>RAM (GB)<input data-spec="ram" type="number" min="1" max="64" step="1" placeholder="e.g. 8"></label>
-<label>Screen size (inches)<input data-spec="size" type="number" min="3" max="9" step="0.1"></label>
-<label>Resolution<input data-spec="resolution" placeholder="e.g. 1080 × 2400"></label>
-<label>Display density / PPI<input data-spec="ppi" type="number" min="100" max="1000" placeholder="PPI"></label>
-<label>Current Android DPI<input data-spec="dpi" type="number" min="100" max="1000" placeholder="Current DPI"></label>
-<label>Refresh rate (Hz)<input data-spec="hz" type="number" min="30" max="240"></label>
-<label>OS / version<input data-spec="os" placeholder="Android 15"></label>
+<label>Processor class<input data-spec="processorClass" placeholder="e.g. flagship / mid-range"><small class="spec-source" data-source-for="processorClass">Awaiting details</small></label>
+<label>Chipset / CPU<input data-spec="cpu" placeholder="Chipset name"><small class="spec-source" data-source-for="cpu">Awaiting details</small></label>
+<label>GPU<input data-spec="gpu" placeholder="Graphics processor"><small class="spec-source" data-source-for="gpu">Awaiting details</small></label>
+<label>RAM (GB)<input data-spec="ram" type="number" min="1" max="64" step="1" placeholder="e.g. 8"><small class="spec-source" data-source-for="ram">Awaiting details</small></label>
+<label>Screen size (inches)<input data-spec="size" type="number" min="3" max="9" step="0.1"><small class="spec-source" data-source-for="size">Awaiting details</small></label>
+<label>Resolution<input data-spec="resolution" placeholder="e.g. 1080 × 2400"><small class="spec-source" data-source-for="resolution">Awaiting details</small></label>
+<label>Display density / PPI<input data-spec="ppi" type="number" min="100" max="1000" placeholder="PPI"><small class="spec-source" data-source-for="ppi">Awaiting details</small></label>
+<label>Current Android DPI<input data-spec="dpi" type="number" min="100" max="1000" placeholder="Current DPI"><small class="spec-source" data-source-for="dpi">Awaiting details</small></label>
+<label>Refresh rate (Hz)<input data-spec="hz" type="number" min="30" max="240"><small class="spec-source" data-source-for="hz">Awaiting details</small></label>
+<label>OS / version<input data-spec="os" placeholder="Android 15"><small class="spec-source" data-source-for="os">Awaiting details</small></label>
 </div><p class="note" id="specNote">Physical chipset, RAM, PPI and Android DPI are not reliably exposed by browsers. Enter or correct these manually when needed.</p></div>
 <div id="otBox" hidden><label class="sl" for="q">Search any phone</label>
 <div class="sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Brand or model: Vi, Samsung, Redmi Note 13" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" role="combobox" aria-controls="sres" aria-expanded="false"><button id="qx" type="button" aria-label="Clear search" hidden>×</button></div>
