@@ -7,7 +7,7 @@ const TRUST=process.env.TRUST_PROXY==='1',SETUP_TOKEN=process.env.SETUP_TOKEN||'
 fs.mkdirSync(UP,{recursive:true});
 const rnd=n=>crypto.randomBytes(n).toString('hex');
 const DEFAULT_AD='🔥 ZERX XIT SENSI — YOUR FREE FIRE SENSITIVITY TOOL\n\nNeed a sensitivity setup tailored to your device?\n\n🎯 Generate a personalized Free Fire sensitivity profile.\n📱 Get the ZERX Android APK.\n⚡ Get the drag practice file to help improve your drag control and headshot consistency.\n\n📢 JOIN OUR WHATSAPP CHANNEL: the\nhttps://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K\n\n🌐 GENERATE YOUR PROFILE:\nhttps://zerx-xit-sensi.onrender.com/\n\n🚀 Generate. Practice. Improve.\n\nZERX XIT — Built for better gameplay.';
-const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:DEFAULT_AD,code:'ZERX FOR 2027',need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
+const DEF=()=>({admin:null,salt:rnd(16),settings:{title:'ZERX XIT',wa:'https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K',tg:'https://t.me/zerxgaming',tgs:[{id:'main',label:'Telegram channel',url:'https://t.me/zerxgaming'}],yt:'https://www.youtube.com/@zerxgaming',shareUrl:'',adText:DEFAULT_AD,code:'ZERX FOR 2027',need:5,gens:1,gapMs:10000,maintenance:false,ai:{enabled:false,model:'gemini-3.5-flash-lite'},notices:[],fx:{spot:true,art:true}},devices:[],gens:[],secret:{},stats:{sessions:0,shares:0,verified:0,badCodes:0,generations:0,refVisits:0,dl:{app:0,drag:0},devices:{},ai:{ok:0,fail:0},hourly:{},styles:{},refs:{}},files:{},brand:{},locks:{},log:[]});
 let db=DEF();
 db.sensiProfiles=db.sensiProfiles||{};
 let persistState=()=>{};
@@ -36,7 +36,7 @@ const deleteObject=key=>key?s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:k
 const normalizeDb=o=>{
  const d=DEF();
  const x=Object.assign(d,o||{});
- x.settings=Object.assign(d.settings,(o&&o.settings)||{});
+ x.settings=Object.assign(d.settings,(o&&o.settings)||{});x.settings.tgs=Array.isArray(x.settings.tgs)&&x.settings.tgs.length?x.settings.tgs:[{id:'main',label:'Telegram channel',url:x.settings.tg||d.settings.tg}];x.settings.tgs=x.settings.tgs.slice(0,10).map((c,i)=>({id:/^[a-z0-9_-]{1,24}$/i.test(c&&c.id||'')?c.id:'tg'+i,label:str(c&&c.label,40)||'Telegram '+(i+1),url:str(c&&c.url,200)})).filter(c=>c.url);x.settings.tg=x.settings.tgs[0]?.url||x.settings.tg||d.settings.tg;
  x.stats=Object.assign(d.stats,(o&&o.stats)||{});
  x.stats.dl=Object.assign(d.stats.dl,(x.stats&&x.stats.dl)||{});
  x.stats.devices=x.stats.devices||{};x.stats.ai=Object.assign(d.stats.ai,(x.stats&&x.stats.ai)||{});
@@ -278,7 +278,9 @@ const origin=req=>`${https_(req)?'https':'http'}://${req.headers.host}`;
 const msgOf=(req,s)=>db.settings.adText;
 const pubFiles=()=>{const o={};for(const k in db.files){const f=db.files[k];if(f.published)o[k]={name:f.name,version:f.version,notes:f.notes,size:f.size,sha256:f.sha256,updated:f.updated}}return o};
 const TUNE_N={'-2':'much lower','-1':'lower','0':'recommended','1':'higher','2':'much higher'};
-const state=(req,s)=>({opened:s.o,shares:s.sh,need:db.settings.need,verified:s.ok,gensLeft:s.gens,locked:locked(req,s),canDownload:s.gen>0,files:pubFiles(),maintenance:db.settings.maintenance,shareMessage:msgOf(req,s)});
+const telegramChannels=()=>Array.isArray(db.settings.tgs)&&db.settings.tgs.length?db.settings.tgs:[{id:'main',label:'Telegram channel',url:db.settings.tg}];
+const telegramDone=s=>telegramChannels().every(c=>{const opened=s.o&&s.o.tg;return opened&&typeof opened==='object'?!!opened[c.id]:c.id==='main'&&!!opened});
+const state=(req,s)=>({opened:{wa:!!s.o.wa,tg:telegramDone(s),tgs:telegramChannels().map(c=>({id:c.id,label:c.label,url:c.url,joined:!!(s.o.tg&&typeof s.o.tg==='object'&&s.o.tg[c.id])||(c.id==='main'&&typeof s.o.tg==='number'&&!!s.o.tg)}))},shares:s.sh,need:db.settings.need,verified:s.ok,gensLeft:s.gens,locked:locked(req,s),canDownload:s.gen>0,files:pubFiles(),maintenance:db.settings.maintenance,shareMessage:msgOf(req,s)});
 const admKey=t=>crypto.createHash('sha256').update(String(t)).digest('hex');function admOf(req){const t=cookies(req).zx_adm,a=t&&adm.get(admKey(t));return a&&a.exp>Date.now()?a:null}
 function needAdm(req,res){const a=admOf(req);if(!a)throw fail(401,'Not signed in');if(req.method!=='GET'){if(req.headers['x-csrf']!==a.csrf)throw fail(403,'Bad CSRF token');const o=req.headers.origin;if(o&&o!==origin(req))throw fail(403,'Bad origin')}a.exp=Date.now()+2592e6;sessionsDirty=true;setCookie(req,res,'zx_adm',cookies(req).zx_adm,{ss:'Strict',age:2592000});return a}
 function login(req,res){const t=rnd(32),csrf=rnd(16);adm.set(admKey(t),{csrf,exp:Date.now()+2592e6});save();setCookie(req,res,'zx_adm',t,{ss:'Strict',age:2592000});return csrf}
@@ -330,7 +332,7 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  if(a==='data'&&G)return send(res,200,{settings:S,stats:db.stats,files:db.files,brand:Object.keys(db.brand),log:db.log.slice(-15).reverse(),user:db.admin.user,catalog:ZX.LIST.length,devices:db.devices,notices:S.notices,locks:Object.entries(db.locks).filter(([k,v])=>v>Date.now()).map(([k,v])=>({id:k,until:v,tag:k.slice(0,6).toUpperCase()})),refs:Object.entries(db.stats.refs).sort((a,b)=>b[1]-a[1]).slice(0,10),gens:db.gens.slice().reverse(),ai:{enabled:!!(S.ai.enabled&&AIK()),model:S.ai.model,hasKey:!!AIK(),masked:mask(AIK()),source:process.env.GEMINI_API_KEY?'env':'admin',encrypted:!!SK}});
  if(a==='settings'&&!G){const b=await jbody(req),n={};
   n.title=str(b.title,40)||S.title;n.adText=str(b.adText,1000)||S.adText;n.shareUrl=b.shareUrl?str(b.shareUrl,200):'';if(n.shareUrl&&!URLOK(n.shareUrl))throw fail(400,'Share link must be an https URL');
-  n.wa=str(b.wa,200);n.tg=str(b.tg,200);if(!URLOK(n.wa)||!URLOK(n.tg))throw fail(400,'Channel links must be https URLs');n.yt=str(b.yt,200)||S.yt;if(!URLOK(n.yt))throw fail(400,'YouTube link must be an https URL');
+  n.wa=str(b.wa,200);if(!URLOK(n.wa))throw fail(400,'WhatsApp channel link must be an https URL');const rawTgs=Array.isArray(b.tgs)&&b.tgs.length?b.tgs:[{id:'main',label:'Telegram channel',url:str(b.tg,200)}];if(rawTgs.length>10)throw fail(400,'You can add up to 10 Telegram channels');n.tgs=rawTgs.map((c,i)=>({id:/^[a-z0-9_-]{1,24}$/i.test(c&&c.id||'')?c.id:'tg'+i,label:str(c&&c.label,40)||'Telegram '+(i+1),url:str(c&&c.url,200)}));if(!n.tgs.length||n.tgs.some(c=>!URLOK(c.url))||new Set(n.tgs.map(c=>c.id)).size!==n.tgs.length)throw fail(400,'Each Telegram channel needs a unique ID and a valid https link');n.tg=n.tgs[0].url;n.yt=str(b.yt,200)||S.yt;if(!URLOK(n.yt))throw fail(400,'YouTube link must be an https URL');
   n.code=str(b.code,40);if(!/^[A-Za-z0-9 _-]{4,40}$/.test(n.code))throw fail(400,'Code: 4-40 letters, numbers, spaces, - _');
   n.need=Math.round(num(b.need,1,10));n.gens=Math.round(num(b.gens,1,20));n.gapMs=Math.round(num(b.gapMs,3000,120000));if(!n.need||!n.gens||!n.gapMs)throw fail(400,'Check the numeric fields');n.maintenance=!!b.maintenance;
   Object.assign(S,n);log('settings saved');save();return send(res,200,{ok:true,settings:S})}
@@ -351,7 +353,7 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  throw fail(404,'Not found')}
 if(p.startsWith('brand/')&&G){const k=p.slice(6),c=db.brand[k];if(c&&c.storageKey){try{const o=await getObject(c.storageKey);res.writeHead(200,{'Content-Type':c.mime,'Cache-Control':'public, max-age=300'});return o.Body.pipe(res)}catch(e){throw fail(404,'No image')}}const d=path.join(PUB,'img'),hit=(k==='logo'?['logo.jpg']:k==='maxim'?['maxim.png','maxim.jpg','maxim.webp']:[]).find(x=>fs.existsSync(path.join(d,x)));if(!hit)throw fail(404,'No image');const fp=path.join(d,hit),mime=hit.endsWith('.png')?'image/png':hit.endsWith('.webp')?'image/webp':'image/jpeg';res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=300'});return fs.createReadStream(fp).pipe(res)}
 const s=sessOf(req,res);
-if(p==='config'&&G)return send(res,200,{title:S.title,maxim:!!db.brand.maxim||['maxim.png','maxim.jpg','maxim.webp'].some(x=>fs.existsSync(path.join(PUB,'img',x))),devices:ZX.LIST.length,wa:S.wa,tg:S.tg,yt:S.yt,need:S.need,maintenance:S.maintenance,brands:ZX.BRANDS,custom:customList(),notices:S.notices.filter(n=>n.on).slice(0,3).map(n=>({id:n.id,text:n.text,link:n.link||''})),fx:S.fx,styles:Object.fromEntries(Object.entries(ZX.PS).map(([k,v])=>[k,{n:v.n,d:v.d}]))});
+if(p==='config'&&G)return send(res,200,{title:S.title,aiAvailable:!!(S.ai.enabled&&AIK()),maxim:!!db.brand.maxim||['maxim.png','maxim.jpg','maxim.webp'].some(x=>fs.existsSync(path.join(PUB,'img',x))),devices:ZX.LIST.length,wa:S.wa,tg:S.tg,tgs:telegramChannels(),yt:S.yt,need:S.need,maintenance:S.maintenance,brands:ZX.BRANDS,custom:customList(),notices:S.notices.filter(n=>n.on).slice(0,3).map(n=>({id:n.id,text:n.text,link:n.link||''})),fx:S.fx,styles:Object.fromEntries(Object.entries(ZX.PS).map(([k,v])=>[k,{n:v.n,d:v.d}]))});
 if(p==='state'&&G)return send(res,200,state(req,s));
 if(p==='devices'&&G)return send(res,200,ZX.search(u.searchParams.get('q'),str(u.searchParams.get('brand')||'',20)));
 if(p.startsWith('download/')&&G){const f=db.files[p.slice(9)];if(!s.gen)throw fail(403,'Generate your sensitivity first');if(!f||!f.published)throw fail(404,'Not published');
@@ -362,16 +364,16 @@ if(p.startsWith('download/')&&G){const f=db.files[p.slice(9)];if(!s.gen)throw fa
 if(G)throw fail(404,'Not found');
 const b=await jbody(req);
 if(S.maintenance)throw fail(503,'The site is in maintenance mode');
-if(p==='open'){if(b.ch!=='wa'&&b.ch!=='tg')throw fail(400,'Bad channel');s.o[b.ch]=Date.now();save();return send(res,200,state(req,s))}
-if(p==='share/start'){if(!(s.o.wa&&s.o.tg))throw fail(400,'Join both channels first');if(s.sh>=S.need)throw fail(400,'Sharing is complete');if(!rl('sh:'+ih,60,36e5))throw fail(429,'Too many share attempts');s.pend=Date.now();save();return send(res,200,{message:msgOf(req,s)})}
+if(p==='open'){if(b.ch==='wa')s.o.wa=Date.now();else if(b.ch==='tg'){const id=str(b.id,24),channel=telegramChannels().find(c=>c.id===id);if(!channel)throw fail(400,'Unknown Telegram channel');const opened=s.o.tg&&typeof s.o.tg==='object'?s.o.tg:{};opened[id]=Date.now();s.o.tg=opened}else throw fail(400,'Bad channel');save();return send(res,200,state(req,s))}
+if(p==='share/start'){if(!(s.o.wa&&telegramDone(s)))throw fail(400,'Join the WhatsApp channel and every required Telegram channel first');if(s.sh>=S.need)throw fail(400,'Sharing is complete');if(!rl('sh:'+ih,60,36e5))throw fail(429,'Too many share attempts');s.pend=Date.now();save();return send(res,200,{message:msgOf(req,s)})}
 if(p==='share/confirm'){const n=Date.now();if(!s.pend)throw fail(400,'Start a share first');const dt=n-s.pend;if(dt<3000)throw fail(400,'Share not completed');s.pend=0;if(n-s.last<S.gapMs)throw fail(429,'Wait a few seconds between shares',{wait:Math.ceil((S.gapMs-(n-s.last))/1000)});
  s.last=n;s.sh++;db.stats.shares++;bump('s');save();return send(res,200,state(req,s))}
 if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked(req,s))throw fail(423,'This device is restricted for 24 hours');if(!rl('vf:'+ih,20,36e5))throw fail(429,'Too many attempts');
  if(eq(String(b.code||'').trim().toUpperCase(),S.code.toUpperCase())){s.ok=true;s.gens=S.gens;s.fails=0;db.stats.verified++;bump('o');log('verified');save();return send(res,200,state(req,s))}
  s.fails++;db.stats.badCodes++;if(s.fails>=3){s.lock=Date.now()+864e5;db.locks[ih]=s.lock;log('device restricted')}save();throw fail(s.fails>=3?423:400,s.fails>=3?'Too many wrong codes. This device is restricted for 24 hours.':'Wrong code. Attempts left: '+(3-s.fails),{left:Math.max(0,3-s.fails)})}
-if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
- const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',T=ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
- const hz=nr.known?nr.known.hz:num(d.hz,30,240),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:nr.known?nr.known.sz:num(d.size,4,9),dpr:num(d.dpr,1,5),ps,tune});
+if(p==='generate'){const useAI=!!b.useAI;if(useAI){if(!S.ai.enabled||!AIK())throw fail(503,'AI generation is unavailable. Ask the site admin to enable the AI engine.');if(!rl('ai-gen:'+ih,5,600000))throw fail(429,'AI generation limit reached. Please wait before trying again.')}else if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
+ const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',T=ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0',profile=b.profile&&typeof b.profile==='object'?b.profile:{};
+ const hz=num(d.hz,30,240)||nr.known&&nr.known.hz||0,size=num(d.size,3,9)||nr.known&&nr.known.sz||6.5,r=ZX.calc({tier:T,hz,size,dpr:num(d.dpr,1,5),ps,tune});
  let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
  const info={
   name:nr.name,
@@ -385,9 +387,14 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   refreshHz:hz||null,
   refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
   screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),
-  screenResolution:facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
-  screenPpi:facts.screenPpi||null,
+  screenResolution:str(d.resolution,30)||facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
+  screenPpi:num(d.ppi,100,1000)||facts.screenPpi||null,
+  displayDensityDpi:num(d.displayDpi,120,800)||null,
+  smallestWidthDp:num(d.smallestWidthDp,240,1000)||null,
   pixelRatio:num(d.dpr,1,5)||null,
+  androidVersion:str(d.osv,30)||null,
+  manufactureYear:num(d.manufactureYear,2005,2035)||null,
+  usageMonths:num(d.usageMonths,0,240)||null,
   ramGB:ram||null,
   ramEvidence:(facts.ramGB||catalogue.ram)?'model specification catalogue':ram?'browser memory hint':'unknown',
   logicalCpuThreadsHint:cores||null,
@@ -395,12 +402,13 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   gpu:gpu||null,
   modelFacts:Object.keys(facts).length?facts:(catalogue.cpu||catalogue.gpu||catalogue.ram?{cpu:cpu||null,gpu:gpu||null,ramGB:ram||null,os:catalogue.os||null}:null),
   playStyle:r.style,
+  playerProfile:{experience:str(profile.experience,40),fingerLayout:str(profile.fingerLayout,40),aimPreference:str(profile.aimPreference,50),movementPreference:str(profile.movementPreference,50),scopePreference:str(profile.scopePreference,50),performanceIssues:str(profile.performanceIssues,300)},
   tuning:TUNE_N[tune]
  };
  let recommendedDeviceSettings=deviceSettings(info);
- if(S.ai.enabled){
+ if(useAI){
   if(!AIK())throw fail(503,'Gemini API key is missing. Add it in Admin AI settings.');
-  const cacheKey=crypto.createHash('sha256').update(JSON.stringify({version:3,model:S.ai.model,info})).digest('hex');
+  const cacheKey=crypto.createHash('sha256').update(JSON.stringify({version:4,model:S.ai.model,info})).digest('hex');
   try{
    let o=db.sensiProfiles[cacheKey];
    if(!o||!Array.isArray(o.vals)||o.vals.length!==6){
@@ -423,7 +431,7 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   }
  }
  r.fire=fire;r.vals.push(['Fire Button Size',fire]);
-s.gens--;s.gen++;if(!s.gens){s.ok=false;s.sh=0}db.stats.generations++;bump('g');const dk=nr.name.slice(0,60);db.stats.styles[r.style]=(db.stats.styles[r.style]||0)+1;db.gens.push({t:Date.now(),d:dk,b:nr.brand,ps:r.style,g:r.vals[0][1],redDot:r.vals[1][1],scope2x:r.vals[2][1],scope4x:r.vals[3][1],sniper:r.vals[4][1],freeLook:r.vals[5][1],fire,ai,model:ai?S.ai.model:'built-in-engine',tuning:TUNE_N[tune],researchStatus:sources.length?'reported':'not_used',researchSources:sources,tier:T,hz:r.hz,confidence:nr.known?'catalogue':(ram||cores||d.gpu?'partial':'limited'),signals:{detected:!!d.detected,os:str(d.os,30)||'',ramGBHint:ram||null,cpuThreadsHint:cores||null,gpuHint:str(d.gpu,80)||'',refreshHzHint:num(d.hz,30,240)||null,screenInchesHint:num(d.size,4,9)||null,pixelRatioHint:num(d.dpr,1,5)||null}});if(db.gens.length>100)db.gens.shift();if(db.stats.devices[dk]||Object.keys(db.stats.devices).length<300)db.stats.devices[dk]=(db.stats.devices[dk]||0)+1;log('generation',dk);save();
+if(!useAI){s.gens--;s.gen++;if(!s.gens){s.ok=false;s.sh=0}}db.stats.generations++;bump('g');const dk=nr.name.slice(0,60);db.stats.styles[r.style]=(db.stats.styles[r.style]||0)+1;db.gens.push({t:Date.now(),d:dk,b:nr.brand,ps:r.style,g:r.vals[0][1],redDot:r.vals[1][1],scope2x:r.vals[2][1],scope4x:r.vals[3][1],sniper:r.vals[4][1],freeLook:r.vals[5][1],fire,ai,model:ai?S.ai.model:'built-in-engine',tuning:TUNE_N[tune],researchStatus:sources.length?'reported':'not_used',researchSources:sources,tier:T,hz:r.hz,confidence:nr.known?'catalogue':(ram||cores||d.gpu?'partial':'limited'),signals:{detected:!!d.detected,os:str(d.os,30)||'',ramGBHint:ram||null,cpuThreadsHint:cores||null,gpuHint:str(d.gpu,80)||'',refreshHzHint:num(d.hz,30,240)||null,screenInchesHint:num(d.size,4,9)||null,pixelRatioHint:num(d.dpr,1,5)||null}});if(db.gens.length>100)db.gens.shift();if(db.stats.devices[dk]||Object.keys(db.stats.devices).length<300)db.stats.devices[dk]=(db.stats.devices[dk]||0)+1;log('generation',dk);save();
  return send(res,200,{result:Object.assign(r,{ai,note,sources,searchSuggestions,deviceSettings:recommendedDeviceSettings}),device:{name:nr.name,brand:nr.brand,known:!!nr.known},state:state(req,s)})}
 throw fail(404,'Not found')}
 const server=http.createServer(async(req,res)=>{hdrs(req,res);try{const u=new URL(req.url,'http://x');
