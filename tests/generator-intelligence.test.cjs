@@ -11,6 +11,8 @@ test('chipset-aware tiering recognises flagship processors', () => {
 test('chipset-aware tiering recognises mid-range processors', () => {
   assert.equal(ZX.tier({name:'Unknown phone',known:null},0,0,'','MediaTek Helio G96'),2);
   assert.equal(ZX.tier({name:'Unknown phone',known:null},0,0,'','Snapdragon 778G'),2);
+  assert.equal(ZX.tier({name:'Unknown phone',known:null},0,0,'','Dimensity 8300'),2);
+  assert.equal(ZX.tier({name:'Unknown phone',known:null},0,0,'','Snapdragon 8s Gen 3'),2);
 });
 
 test('entry-level chipset classification remains conservative', () => {
@@ -28,4 +30,13 @@ test('sensitivity output stays bounded and scopes remain ordered', () => {
     for (const [,value] of result.vals) assert.ok(Number.isInteger(value) && value >= 1 && value <= 200);
     for (let i=1;i<5;i++) assert.ok(result.vals[i-1][1] >= result.vals[i][1]);
   }
+});
+
+test('admin device performance metadata survives catalogue loading', () => {
+  ZX.setCustom([{b:'TestBrand',m:'Test Model',t:2,hz:90,sz:6.5,cpu:'Snapdragon 778G',ram:'8GB',gpu:'Adreno 642L',os:'Android 14',perf:87,gam:62}]);
+  const item = ZX.LIST[0];
+  assert.equal(item.perf,87);
+  assert.equal(item.gam,62);
+  assert.equal(item.cpu,'Snapdragon 778G');
+  ZX.setCustom([]);
 });
