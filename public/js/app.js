@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function api(p,b){const r=await fetch('/api/'+p,{method:b===undefined?'GET':'POST',headers:b===undefined?{}:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b),credentials:'same-origin'});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Object.assign(new Error(j.error||'Request failed'),{data:j,status:r.status});return j}
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
 const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m||'Copied'),()=>toast('Copy failed'));
-let cfg={},st={},S={mode:'my',dev:null,ps:'balanced',tune:'0',step:1,res:null,det:null};
+let cfg={},st={},S={mode:'my',dev:null,ps:'balanced',tune:'0',step:1,res:null,det:null,specs:{},specTouched:{},questionnaire:{}};
 
 const ld=$('#load'),hideL=()=>{if(!ld)return;ld.classList.add('off');setTimeout(()=>ld.remove(),600)};
 if(document.readyState==='complete')setTimeout(hideL,400);else addEventListener('load',()=>setTimeout(hideL,400));
@@ -89,7 +89,13 @@ let note='';if(os==='iOS'){if(cands){name=cands[0];nr={name,brand:'Apple',known:
 const pm=/Mobi|Android|iPhone/.test(u)||(ud&&ud.mobile);
 const d={name:name||(pm?'Unidentified phone':os+' computer'),code:model,brand,known:!!nr.known,approx:note,os,osv,br:bro.name+(bro.v?' '+bro.v:''),kind:bro.kind,cw,ch,w:Math.round(cw*dpr),h:Math.round(ch*dpr),dpr,ram:n.deviceMemory||0,cores:n.hardwareConcurrency||0,gpu:gpuName(),hz:await hzNow(),touch:n.maxTouchPoints||0,mobile:!!pm,framed:self!==top,detected:true};
 S.det=d;return d}
-function drawDetect(d){const t1=$('.tg.t1');if(t1)t1.textContent=d.brand&&d.brand!=='Other'?'Device detected · '+d.brand:'Device detected';
+function specValue(k){const el=$('#specGrid [data-spec="'+k+'"]');return el?el.value.trim():''}
+function setSpec(k,v,source){const el=$('#specGrid [data-spec="'+k+'"]');if(!el||S.specTouched[k]||v===undefined||v===null||v==='')return;el.value=String(v);S.specs[k]=String(v);el.dataset.source=source||'catalogue'}
+function applySpecData(data,source){if(!data)return;const map={processorClass:data.processorClass,cpu:data.cpu,gpu:data.gpu,ram:data.ramGB??data.ram,size:data.screenInches??data.size,resolution:data.screenResolution??data.resolution,ppi:data.screenPpi??data.ppi,dpi:data.currentDpi??data.dpi,hz:data.refreshHz??data.hz,os:data.os};for(const [k,v] of Object.entries(map))setSpec(k,v,source);$('#specNote').textContent='Prefilled values may be catalogue data or estimates. Confirm them against your phone settings; browser readings cannot reveal every hardware detail.'}
+async function lookupSpecs(){const d=S.mode==='my'?S.det:S.dev;if(!d)return toast('Choose a phone first');const b=$('#specLookup');b.disabled=true;b.textContent='Looking up…';try{const r=await api('device-specs',{name:d.name,brand:d.brand||'',os:d.os||'',code:d.code||''});applySpecData(r.specs,r.source||'lookup');$('#specNote').textContent=r.note||'Lookup complete. Review every value before generating.';toast(r.ai?'AI device lookup complete':'Catalogue lookup complete')}catch(e){$('#specNote').textContent='Lookup unavailable: '+e.message+'. You can still enter specifications manually.';toast('Device lookup unavailable')}finally{b.disabled=false;b.textContent='Look up specs'}}
+function bindSpecUi(){const g=$('#specGrid');if(g&&!g.dataset.bound){g.dataset.bound='1';g.addEventListener('input',e=>{const k=e.target.dataset.spec;if(!k)return;S.specTouched[k]=true;S.specs[k]=e.target.value});}const q=$('#pn2');if(q&&!q.dataset.bound){q.dataset.bound='1';q.addEventListener('change',e=>{const k=e.target.dataset.question;if(k)S.questionnaire[k]=e.target.value})}}
+$('#specLookup').onclick=lookupSpecs;
+function drawDetect(d){bindSpecUi();if(d.known){applySpecData({screenInches:d.known.sz,refreshHz:d.known.hz},'catalogue')}const t1=$('.tg.t1');if(t1)t1.textContent=d.brand&&d.brand!=='Other'?'Device detected · '+d.brand:'Device detected';
 const no='Blocked by browser',T=[['Detected device',d.name,1,d.approx||(d.code?(d.known?'Recognized · '+d.code:'Model code '+d.code):'The browser did not share the model')],
 ['Brand',d.brand&&d.brand!=='Other'?d.brand:'',0],['System',d.os+(d.osv?' '+d.osv:''),0],
 ['Browser',d.br,0,d.kind],['Screen',d.w+' × '+d.h,0,d.cw+' × '+d.ch+' css px'],
@@ -117,14 +123,16 @@ let selB='';
 const mono=n=>String(n).replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase()||'?',TN=['','Entry-level','Mid-range','Flagship'];
 const hl=(t,q)=>{q=q.trim();const i=q?t.toLowerCase().indexOf(q.toLowerCase()):-1;return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
 const meter=t=>`<span class="mt" title="${TN[t]||''}">${[1,2,3].map(i=>`<i class="${i<=t?'on':''}"></i>`).join('')}</span>`;
-const pick=(name,brand,sub)=>{S.dev={name,brand,detected:false};$('#picked').hidden=false;$('#pkm').textContent=mono(brand||name);$('#pkn').textContent=name;$('#pks').textContent=sub||'Estimated from the brand and model family';['#sres','#bchips'].forEach(s=>$(s).hidden=true);$('#q').closest('.sbox').hidden=true;$('#q').value=name};
+const pick=(name,brand,sub)=>{S.dev={name,brand,detected:false};S.specTouched={};S.specs={};$('#picked').hidden=false;$('#pkm').textContent=mono(brand||name);$('#pkn').textContent=name;$('#pks').textContent=sub||'Estimated from the brand and model family';['#sres','#bchips'].forEach(s=>$(s).hidden=true);$('#q').closest('.sbox').hidden=true;$('#q').value=name;bindSpecUi();lookupSpecs()};
 const chips=(list,sel)=>{$('#bchips').hidden=!list.length;$('#bchips').innerHTML=list.map(b=>`<button type="button" data-b="${esc(b)}" class="${b===sel?'on':''}">${esc(b)}</button>`).join('')};
+let lastSearchMarkup='';let searchTimer=0;
 function runSearch(){if(!window.ZX)return;const q=$('#q').value.trim(),all=ZX.BRANDS.slice().sort((a,b)=>a.localeCompare(b)),box=$('#sres');$('#qx').hidden=!q;$('#sres').hidden=false;$('#q').setAttribute('aria-expanded','true');
 if(!q&&!selB){chips(all,'');box.innerHTML=`<div class="empty"><b>Search ${ZX.LIST.length.toLocaleString('en-US')} phones</b><small>Type a brand or model, or tap a brand above.</small></div>`;return}
 const r=ZX.search(q,selB);chips(selB?all:r.brands,selB);
 const head=selB||(r.brands.length&&r.brands.length<4?r.brands.join(' · '):'Results'),cnt=r.items.length+(r.items.length===1?' phone':' phones');
-box.innerHTML=`<div class="hd"><span>${esc(head)}</span><em>${cnt}</em></div>`+(r.items.length?r.items.map(i=>`<button type="button" class="row" role="option" data-n="${esc(i.name)}" data-b="${esc(i.brand)}" data-s="${esc(i.sub)}"><span class="mono2">${esc(mono(i.brand))}</span><span class="rt"><b>${hl(i.name,q)}</b><small>${esc(i.sub)}</small></span>${meter(i.t)}</button>`).join(''):`<div class="empty"><b>No phone matches “${esc(q)}”</b><small>Check the spelling, or use it as typed below.</small></div>`)+(q?`<button type="button" class="row alt" data-n="${esc(q)}" data-b=""><span class="mono2">+</span><span class="rt"><b>Use “${esc(q)}” as typed</b><small>Not listed. Values are estimated from the brand and model family.</small></span></button>`:'')}
-$('#q').oninput=()=>{selB='';S.dev=null;runSearch()};
+const markup=`<div class="hd"><span>${esc(head)}</span><em>${cnt}</em></div>`+(r.items.length?r.items.map(i=>`<button type="button" class="row" role="option" data-n="${esc(i.name)}" data-b="${esc(i.brand)}" data-s="${esc(i.sub)}"><span class="mono2">${esc(mono(i.brand))}</span><span class="rt"><b>${hl(i.name,q)}</b><small>${esc(i.sub)}</small></span>${meter(i.t)}</button>`).join(''):`<div class="empty"><b>No phone matches “${esc(q)}”</b><small>Check the spelling, or use it as typed below.</small></div>`)+(q?`<button type="button" class="row alt" data-n="${esc(q)}" data-b=""><span class="mono2">+</span><span class="rt"><b>Use “${esc(q)}” as typed</b><small>Not listed. Values are estimates; review device details.</small></span></button>`:'');
+if(markup!==lastSearchMarkup){box.innerHTML=markup;lastSearchMarkup=markup}
+$('#q').oninput=()=>{selB='';S.dev=null;clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,110)};
 $('#q').onfocus=runSearch;
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&$('#q').value.trim()){e.preventDefault();const f=$('#sres .row');f?pick(f.dataset.n,f.dataset.b,f.dataset.s):pick($('#q').value.trim(),'')}if(e.key==='Escape')$('#sres').hidden=true};
 $('#qx').onclick=()=>{$('#q').value='';selB='';S.dev=null;runSearch();$('#q').focus()};
@@ -166,7 +174,7 @@ $('#rows').oninput=e=>{if(e.target.id==='fireSlider'){const v=Number(e.target.va
 $('#cpall').onclick=()=>{const x=S.res.result,ds=x.deviceSettings||{};const settings=(ds.items||[]).map(v=>v.title+': '+v.value+'\n'+v.detail).join('\n');copy(S.res.device.name+' · '+x.style+'\n'+x.vals.map(v=>v[0]+': '+v[1]).join('\n')+'\n\nRECOMMENDED DEVICE SETTINGS\n'+settings+'\n\n'+(ds.note||''),'Full profile and device settings copied')};
 $('#again').onclick=()=>go(1);
 async function startGenerate(){await refresh();if(st.maintenance)return toast('Generation is paused for maintenance');st.verified?doGenerate():openV()}
-async function doGenerate(){const nx=$('#next');nx.disabled=true;nx.textContent='Calculating…';try{const dev=S.mode==='my'?S.det:S.dev;const r=await api('generate',{device:dev,ps:S.ps,tune:S.tune});st=r.state;showRes(r);drawDl();toast('Profile ready')}catch(e){if(e.status===403){openV()}else toast(e.message)}nx.disabled=false;nx.textContent='Generate my sensitivity'}
+async function doGenerate(){const nx=$('#next');nx.disabled=true;nx.textContent='Calculating…';$('#aiStatus').textContent='';try{const base=S.mode==='my'?S.det:S.dev,dev=Object.assign({},base,{cpu:specValue('cpu'),gpu:specValue('gpu'),ram:specValue('ram'),size:specValue('size'),hz:specValue('hz'),w:base.w||0,h:base.h||0,dpr:base.dpr||1,processorClass:specValue('processorClass'),resolution:specValue('resolution'),ppi:specValue('ppi'),dpi:specValue('dpi'),os:specValue('os')});const r=await api('generate',{device:dev,ps:S.ps,tune:S.tune,useAI:!!$('#useAI').checked,questionnaire:S.questionnaire});st=r.state;showRes(r);drawDl();toast(r.result.ai?'AI profile ready':'Profile ready');$('#aiStatus').textContent=r.result.ai?'AI generation succeeded.':'Built-in generation used.'}catch(e){if(e.status===403){openV()}else{$('#aiStatus').textContent='Generation failed: '+e.message;toast(e.message)}}finally{nx.disabled=false;nx.textContent='Generate my sensitivity'}}
 
 /* ---------- verification modal ---------- */
 const vm=$('#vm');let pend=0,pendAt=0,err='',msg='';
@@ -191,8 +199,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)confirmSha
 (async()=>{try{cfg=await api('config')}catch{toast('Server unreachable');return}
 $('#cwa').href=cfg.wa;$('#ctg').href=cfg.tg;$('#ftg').href=cfg.tg;$('#fwa').href=cfg.wa;if(cfg.yt)$('#fyt').href=cfg.yt;
 if(!window.ZXP&&cfg.maxim){const m=$('#maxim');m.onload=()=>{m.hidden=false;$('#sil').setAttribute('display','none')};m.src='/api/brand/maxim'}if(window.ZX&&cfg.custom&&cfg.custom.length)ZX.setCustom(cfg.custom);if(window.ZX){$('#nphones').textContent=ZX.LIST.length.toLocaleString('en-US');$('#nbrands').textContent=ZX.BRANDS.length}
-if(cfg.fx){if(cfg.fx.spot===false){window.__nospot=1;const s=$('#spot');if(s)s.remove()}if(cfg.fx.art===false)window.__noart=1}
+bindSpecUi();if(cfg.fx){if(cfg.fx.spot===false){window.__nospot=1;const s=$('#spot');if(s)s.remove()}if(cfg.fx.art===false)window.__noart=1}
 {const nb=$('#notice'),n=(cfg.notices||[])[0];if(n&&sessionStorage.getItem('zx_n')!==n.id){nb.hidden=false;nb.innerHTML='<span>'+esc(n.text)+'</span>'+(n.link?'<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Open</a>':'')+'<button type="button" aria-label="Dismiss">×</button>';nb.querySelector('button').onclick=()=>{nb.hidden=true;try{sessionStorage.setItem('zx_n',n.id)}catch{}}}}
-$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();go(1);await refresh();
+$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();bindSpecUi();go(1);await refresh();
 const d=await detect();drawDetect(d)})();
 })();
