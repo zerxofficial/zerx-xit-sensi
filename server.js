@@ -345,7 +345,7 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   modelKnown:!!nr.known,
   deviceCode:str(d.code,40)||null,
   detected:!!d.detected,
-  os:str(d.os,30)||str(catalogue.os,30)||null,
+  os:str(d.os,30)||str(catalogue.os,30)||(/apple/i.test(nr.brand)||/iphone|ipad/i.test(nr.name)?'iOS':'Android'),
   osVersion:str(d.osv,30)||null,
   browser:str(d.br,80)||null,
   tier:['','entry','mid','flagship'][T],
