@@ -96,7 +96,7 @@ async function aiTune(info){
   'You are a device-aware Free Fire sensitivity and Android display-settings analyst.',
   'Generate BOTH the six sensitivity values and the device settings in this single response.',
   'Do not replace sensitivity generation with device settings. Both are required.',
-  'Use the exact selected model, model code, catalogue facts, screen resolution, refresh rate, RAM, chipset, GPU, play style and tuning preference supplied below.',
+  'Use the exact selected model, model code, catalogue facts, user-confirmed specifications, screen resolution, refresh rate, RAM, chipset, GPU, play style, gaming experience and phone usage context supplied below.',
   'Use your general device knowledge to reason about the selected model, but never invent hardware specifications or claim live web research.',
   'Do not copy a generic sensitivity preset or the built-in calculator values.',
   'Choose six practical integer sensitivity values from 1 to 200. Generate Fire Button Size independently from 1 to 100.',
@@ -376,31 +376,38 @@ if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked
  if(eq(String(b.code||'').trim().toUpperCase(),S.code.toUpperCase())){s.ok=true;s.gens=S.gens;s.fails=0;db.stats.verified++;bump('o');log('verified');save();return send(res,200,state(req,s))}
  s.fails++;db.stats.badCodes++;if(s.fails>=3){s.lock=Date.now()+864e5;db.locks[ih]=s.lock;log('device restricted')}save();throw fail(s.fails>=3?423:400,s.fails>=3?'Too many wrong codes. This device is restricted for 24 hours.':'Wrong code. Attempts left: '+(3-s.fails),{left:Math.max(0,3-s.fails)})}
 if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
- const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',T=ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
- const hz=nr.known?nr.known.hz:num(d.hz,30,240),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:nr.known?nr.known.sz:num(d.size,4,9),dpr:num(d.dpr,1,5),ps,tune});
+ const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},deviceBrand=str(d.brand,40)||nr.brand,ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',classTier=({entry:1,mid:2,flagship:3})[d.deviceClass],T=classTier||ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
+ const hz=num(d.hz,30,240)|| (nr.known?nr.known.hz:0),screenSize=num(d.size,4,9)||(nr.known?nr.known.sz:0),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:screenSize||(nr.known?nr.known.sz:0),dpr:num(d.dpr,1,5),ps,tune});
  let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
  const info={
   name:nr.name,
-  brand:nr.brand,
+  brand:deviceBrand,
   modelKnown:!!nr.known,
   deviceCode:str(d.code,40)||null,
   detected:!!d.detected,
   os:str(d.os,30)||str(catalogue.os,30)||null,
   tier:['','entry','mid','flagship'][T],
-  tierEvidence:nr.known?'device catalogue':(ram||cores||gpu?'partial device hints':'generic default'),
+  tierEvidence:classTier&&d.deviceClassEvidence==='user-selected'?'user-selected processor class':nr.known?'device catalogue':(ram||cores||gpu?'partial device hints':'generic default'),
   refreshHz:hz||null,
-  refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
-  screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),
-  screenResolution:facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
-  screenPpi:facts.screenPpi||null,
+  refreshRateEvidence:d.specEvidence&&d.specEvidence.hz==='user-confirmed'?'user-confirmed':nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
+  screenInches:screenSize||null,
+  screenResolution:str(d.resolution,40)||facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
+  screenPpi:num(d.screenPpi,100,1000)||facts.screenPpi||null,
+  currentDisplayDpi:num(d.currentDpi,100,1000)||null,
+  specificationEvidence:d.specEvidence&&typeof d.specEvidence==='object'?d.specEvidence:{},
+  deviceClass:classTier?d.deviceClass:null,
+  deviceClassEvidence:str(d.deviceClassEvidence,30)||'engine estimate',
   pixelRatio:num(d.dpr,1,5)||null,
   ramGB:ram||null,
-  ramEvidence:(facts.ramGB||catalogue.ram)?'model specification catalogue':ram?'browser memory hint':'unknown',
+  ramEvidence:d.specEvidence&&d.specEvidence.ram==='user-confirmed'?'user-confirmed':(facts.ramGB||catalogue.ram)?'model specification catalogue':ram?'browser memory hint':'unknown',
   logicalCpuThreadsHint:cores||null,
   cpu:cpu||null,
   gpu:gpu||null,
   modelFacts:Object.keys(facts).length?facts:(catalogue.cpu||catalogue.gpu||catalogue.ram?{cpu:cpu||null,gpu:gpu||null,ramGB:ram||null,os:catalogue.os||null}:null),
   playStyle:r.style,
+  gamingExperience:str(b.context&&b.context.gameExperience,30)||'regular',
+  phoneUsageDuration:str(b.context&&b.context.phoneAge,30)||'unknown',
+  typicalPlaySession:str(b.context&&b.context.playSession,30)||'regular',
   tuning:TUNE_N[tune]
  };
  let recommendedDeviceSettings=deviceSettings(info);
