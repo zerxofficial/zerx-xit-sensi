@@ -208,3 +208,21 @@ body{background:#0c0c0c}
   .tabs button { padding-inline:4px; font-size:11px; }
   .card { padding:18px; }
 }
+
+
+/* Detailed generator profile additions */
+.profile-card{margin-top:16px;padding:16px;border:1px solid var(--line);background:var(--in);min-width:0}
+.profile-card h3{margin:0 0 6px;font-size:16px;letter-spacing:-.02em}
+.profile-card>.muted{margin:0 0 14px}
+.profile-card .f{margin-top:12px}
+.profile-card .q{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:0;background:#101012;color:var(--tx);font:inherit}
+.profile-card textarea.q{min-height:90px;resize:vertical}
+.profile-card .q:focus{outline:1px solid #e5262d;border-color:#e5262d}
+.ai-choice{border-color:#4a282b}
+.ai-check{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
+.ai-check input{width:20px;height:20px;flex:0 0 auto;margin:2px 0;accent-color:#e5262d}
+.ai-check span{display:grid;gap:5px}
+.ai-check b{font-size:15px}
+.ai-check small{color:var(--mu);font-size:12px;line-height:1.5}
+#aiAvailability{margin:10px 0 0}
+@media(max-width:560px){.profile-card{padding:13px}.profile-card .f.c2{grid-template-columns:1fr}.profile-card .q{font-size:16px}}
