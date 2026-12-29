@@ -33,8 +33,8 @@ Use HTTPS and a persistent disk. Free hosts with ephemeral disks lose uploads an
 The admin pastes a Gemini API key, picks a model (default `gemini-2.5-flash`), tests it, and switches it on. On each generation the server sends the visitor's device details and play style to Gemini together with the built-in engine's baseline, and uses the refined values. Values are clamped to +/-12 of the baseline and kept in descending order. If Gemini is off, slow (9 s) or returns something invalid, the built-in engine result is used, so generation never fails.
 The key never reaches the browser. Env options: `GEMINI_API_KEY` (wins over a saved key, set on the host) and `SECRET_KEY` (encrypts a key saved from the admin panel with AES-256-GCM).
 
-## Device database and generator profile
-`public/js/engine.js` holds ~1,600 phones across 39 brands. The existing instant search and auto-detection remain in place. After detection or selection, the generator shows an editable device-specification review for model, chipset, GPU, RAM, screen size, browser-reported pixel dimensions, PPI, current DPI and refresh rate. Unknown physical specifications remain blank rather than being presented as detected. The selected processor class and gameplay context are passed to the existing server-side generation pipeline and Gemini prompt. Browser APIs cannot reliably read physical RAM, exact chipset, PPI or current Android DPI; users can verify and edit those fields.
+## Device database
+`public/js/engine.js` holds ~1,600 phones across 39 brands (specs are estimated tiers). The same file runs in the browser for instant search (type `Vi` and every Vivo model appears) and on the server for calculation. Phones not listed still work: the engine estimates from the brand and model family.
 
 ## Not included
 Tutorial/content editors beyond the settings above, email alerts.

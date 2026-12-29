@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function api(p,b){const r=await fetch('/api/'+p,{method:b===undefined?'GET':'POST',headers:b===undefined?{}:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b),credentials:'same-origin'});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Object.assign(new Error(j.error||'Request failed'),{data:j,status:r.status});return j}
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
 const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m||'Copied'),()=>toast('Copy failed'));
-let cfg={},st={},S={mode:'my',dev:null,ps:'balanced',tune:'0',step:1,res:null,det:null,deviceClass:'',context:{gameExperience:'regular',phoneAge:'1-2-years',playSession:'regular'}};
+let cfg={},st={},S={mode:'my',dev:null,ps:'balanced',tune:'0',step:1,res:null,det:null,deviceClass:'',context:{gameExperience:'regular',phoneAge:'1-2-years',playSession:'regular'},deviceClassTouched:false};
 
 const ld=$('#load'),hideL=()=>{if(!ld)return;ld.classList.add('off');setTimeout(()=>ld.remove(),600)};
 if(document.readyState==='complete')setTimeout(hideL,400);else addEventListener('load',()=>setTimeout(hideL,400));
@@ -95,13 +95,13 @@ function renderDeviceSpecs(device){
  const known=catalogueFor(device),v={
   name:device.name||'',brand:device.brand&&device.brand!=='Other'?device.brand:(known&&known.b)||'',
   cpu:device.cpu||(known&&known.cpu)||'',gpu:device.gpu||(known&&known.gpu)||'',
-  ram:device.ram||(known&&known.ram)||'',size:device.size||(known&&known.sz)||'',
+  ram:(known&&known.ram)||(device.detected?'':device.ram||''),size:device.size||(known&&known.sz)||'',
   resolution:device.resolution||((device.w&&device.h)?device.w+' × '+device.h:''),
   ppi:device.ppi||'',currentDpi:device.currentDpi||'',hz:device.hz||(known&&known.hz)||''
  };
  $('[data-spec]').forEach(el=>{const k=el.dataset.spec;el.value=v[k]??'';delete el.dataset.edited});
  const tier=known&&known.t?known.t:0;
- S.deviceClass=device.deviceClass||(['','entry','mid','flagship'][tier]||'');
+ S.deviceClass=device.deviceClass||(['','entry','mid','flagship'][tier]||'');S.deviceClassTouched=false;
  $('#deviceClass [data-class]').forEach(b=>b.classList.toggle('on',b.dataset.class===S.deviceClass));
  $('#specStatus').textContent=known?'CATALOGUE + REVIEW':'BROWSER + REVIEW';
  $('#specFoot').textContent=known?'Known catalogue fields are prefilled. Values not available in the catalogue remain blank for you to confirm. Browser-only readings are labelled in the notes.':'Only browser-exposed information is prefilled. Unknown physical specifications stay blank instead of being guessed.';
@@ -114,9 +114,10 @@ function readDeviceSpecs(){
   if(['name','brand','cpu','gpu','resolution'].includes(k))out[key]=v;
   else out[key]=v===''?null:Number(v);
   const known=catalogueFor(out),catalogueHas=known&&((key==='name'||key==='brand')||(key==='cpu'&&known.cpu)||(key==='gpu'&&known.gpu)||(key==='ram'&&known.ram)||(key==='size'&&known.sz)||(key==='hz'&&known.hz));
-  evidence[key]=el.dataset.edited==='1'?'user-confirmed':catalogueHas?'device-catalogue':(k==='hz'||k==='resolution'||k==='ram'?'browser-hint':'not-confirmed');
+  evidence[key]=el.dataset.edited==='1'?'user-confirmed':!v?'not-confirmed':catalogueHas?'device-catalogue':(k==='hz'||k==='resolution'?'browser-hint':'not-confirmed');
  });
  out.deviceClass=S.deviceClass||'';
+ out.deviceClassEvidence=S.deviceClassTouched?'user-selected':(catalogueFor(out)?'catalogue-inferred':'automatic');
  out.specEvidence=evidence;
  return out;
 }
@@ -147,7 +148,7 @@ function drawStyles(){$('#psc').innerHTML=Object.entries(cfg.styles).map(([k,v])
 $('#psc').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.ps=k;drawStyles()};
 function bindContext(id,key){$('#'+id).onclick=e=>{const b=e.target.closest('[data-value]');if(!b)return;S.context[key]=b.dataset.value;$('#'+id+' .chip').forEach(x=>x.classList.toggle('on',x===b))}}
 bindContext('gameExperience','gameExperience');bindContext('phoneAge','phoneAge');bindContext('playSession','playSession');
-$('#deviceClass').onclick=e=>{const b=e.target.closest('[data-class]');if(!b)return;S.deviceClass=b.dataset.class;$('#deviceClass .chip').forEach(x=>x.classList.toggle('on',x===b))};
+$('#deviceClass').onclick=e=>{const b=e.target.closest('[data-class]');if(!b)return;S.deviceClass=b.dataset.class;S.deviceClassTouched=true;$('#deviceClass .chip').forEach(x=>x.classList.toggle('on',x===b))};
 
 /* ---------- device search: instant, runs in the browser (engine.js), prefix match on brand and model ---------- */
 let selB='';
