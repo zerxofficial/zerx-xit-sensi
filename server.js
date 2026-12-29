@@ -371,7 +371,7 @@ if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked
  if(eq(String(b.code||'').trim().toUpperCase(),S.code.toUpperCase())){s.ok=true;s.gens=S.gens;s.fails=0;db.stats.verified++;bump('o');log('verified');save();return send(res,200,state(req,s))}
  s.fails++;db.stats.badCodes++;if(s.fails>=3){s.lock=Date.now()+864e5;db.locks[ih]=s.lock;log('device restricted')}save();throw fail(s.fails>=3?423:400,s.fails>=3?'Too many wrong codes. This device is restricted for 24 hours.':'Wrong code. Attempts left: '+(3-s.fails),{left:Math.max(0,3-s.fails)})}
 if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
- const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',T=ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
+ const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',pc=str(d.processorClass,40).toLowerCase(),baseTier=ZX.tier(nr,ram,cores,gpu),T=pc.includes('flagship')?3:pc.includes('mid')?2:pc.includes('entry')?1:baseTier,ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
  const hz=num(d.hz,30,240)||(nr.known?nr.known.hz:0),r=ZX.calc({tier:T,hz,size:num(d.size,4,9)||(nr.known?nr.known.sz:0),dpr:num(d.dpr,1,5),ps,tune});
  let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
  const info={
@@ -384,9 +384,8 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   tier:['','entry','mid','flagship'][T],
   tierEvidence:nr.known?'device catalogue':(ram||cores||gpu?'partial device hints':'generic default'),
   refreshHz:hz||null,
-  refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
-  screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),
-  screenResolution:facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
+  refreshRateEvidence:num(d.hz,30,240)?'supplied device value':nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
+  screenInches:num(d.size,4,9)||(nr.known?nr.known.sz:null),
   screenPpi:num(d.ppi,100,1000)||facts.screenPpi||null,
   currentDpi:num(d.dpi,100,1000)||null,
   processorClass:str(d.processorClass,40)||null,
@@ -394,7 +393,7 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   gameplayContext:b.questionnaire&&typeof b.questionnaire==='object'?Object.fromEntries(Object.entries(b.questionnaire).slice(0,12).map(([k,v])=>[str(k,30),str(v,40)])):null,
   pixelRatio:num(d.dpr,1,5)||null,
   ramGB:ram||null,
-  ramEvidence:(facts.ramGB||catalogue.ram)?'model specification catalogue':ram?'browser memory hint':'unknown',
+  ramEvidence:ram?'supplied device information':'unknown',
   logicalCpuThreadsHint:cores||null,
   cpu:cpu||null,
   gpu:gpu||null,
