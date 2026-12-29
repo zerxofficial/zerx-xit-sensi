@@ -93,94 +93,52 @@ async function gem(key,model,prompt,ms,jsonMode=false){
 
 async function aiTune(info){
  const prompt=[
-  'You are a device-aware Free Fire sensitivity and Android display-settings analyst.',
-  'Generate BOTH the six sensitivity values and the device settings in this single response.',
-  'Do not replace sensitivity generation with device settings. Both are required.',
-  'Use the exact selected model, model code, catalogue facts, screen resolution, refresh rate, RAM, chipset, GPU, play style and tuning preference supplied below.',
-  'Use your general device knowledge to reason about the selected model, but never invent hardware specifications or claim live web research.',
-  'Do not copy a generic sensitivity preset or the built-in calculator values.',
-  'Choose six practical integer sensitivity values from 1 to 200. Generate Fire Button Size independently from 1 to 100.',
-  'Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent.',
-  'For device settings, recommend graphics, supported refresh-rate mode, battery/performance mode and conservative developer settings.',
-  'IMPORTANT: Android Smallest width is measured in dp. Display density is measured in DPI. They are different settings. Never confuse them.',
-  'For Android, return a model-specific estimated Smallest width in dp and display density in DPI only when you have enough reliable model/display information.',
-  'Return a conservative starting point and a narrow reasonable test range for Smallest width. Do not recommend extreme scaling or values that make controls difficult to tap.',
-  'If the model or display information is insufficient, return null for the numeric DPI fields and explicitly say to keep the factory default. Do not guess.',
-  'For iOS, return null for Android DPI fields and explain that Android Developer Options do not apply.',
-  'Do not recommend root, ADB commands, disabling hardware overlays, forcing 4x MSAA, changing background process limits, or unsupported FPS modes.',
-  'Do not promise headshots, lower latency, or guaranteed performance.',
+  'You are the ZERX XIT device-aware Free Fire sensitivity and Android display-settings engine.',
+  'Generate the six sensitivity values, Fire Button Size, and practical device settings together.',
+  'Use every supplied device signal, but respect its evidence label. Catalogue facts are model specifications; browser RAM and CPU values are only coarse hints; browser viewport pixels are not the physical panel resolution.',
+  'Use the exact selected model, model code, brand, platform, chipset, GPU, RAM evidence, hardware tier, screen size, known resolution/PPI, refresh-rate evidence, pixel ratio, play style, and fine-tuning preference.',
+  'Do not invent a chipset, GPU, RAM amount, physical resolution, PPI, or factory Android density. If a value is not known with reasonable confidence, treat it as unknown.',
+  'Sensitivity must be model-aware and style-aware, not a copied generic preset and not a simple fixed multiplier of the built-in calculator. Balance screen size, refresh rate, hardware capability, and the selected play style. Higher refresh rate does not automatically mean higher sensitivity.',
+  'Return six practical integer sensitivity values from 1 to 200: General, Red Dot, 2x Scope, 4x Scope, Sniper Scope, Free Look. Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent.',
+  'Choose Fire Button Size independently as an integer from 1 to 100. Do not claim guaranteed headshots, improved latency, or guaranteed FPS.',
+  'For device settings, give conservative starting recommendations for graphics, supported refresh-rate mode, battery/performance mode, and safe developer settings. Never recommend root, ADB, disabling hardware overlays, forced 4x MSAA, background-process limits, or unsupported FPS modes.',
+  'For Android, Smallest width is measured in dp and Display density is measured in DPI. They are different settings and must never be substituted for one another.',
+  'Only return numeric Smallest width or Display density recommendations when you can identify a defensible model-specific basis. Give a narrow test range for Smallest width. If uncertain, return null and say to keep the factory default. Never infer factory density directly from screen PPI.',
+  'For iOS/iPadOS, return null for Android DPI fields and explain that Android Developer Options do not apply.',
   'Return ONLY valid JSON with this exact shape:',
-  '{"values":[General,RedDot,Scope2x,Scope4x,SniperScope,FreeLook],"fire":50,"note":"brief sensitivity explanation","deviceSettings":{"graphics":{"value":"...","detail":"..."},"refresh":{"value":"...","detail":"..."},"power":{"value":"...","detail":"..."},"developer":{"value":"...","detail":"..."},"smallestWidthDp":392,"smallestWidthRangeDp":[380,404],"displayDensityDpi":440,"dpiConfidence":"estimated","dpiBasis":"brief model/display basis","note":"brief device settings explanation"}}',
-  'Use null instead of numeric DPI values when uncertain.',
-  'DEVICE DATA: '+JSON.stringify(info)
+  '{"values":[General,RedDot,Scope2x,Scope4x,SniperScope,FreeLook],"fire":50,"note":"brief sensitivity explanation","deviceSettings":{"graphics":{"value":"...","detail":"..."},"refresh":{"value":"...","detail":"..."},"power":{"value":"...","detail":"..."},"developer":{"value":"...","detail":"..."},"smallestWidthDp":392,"smallestWidthRangeDp":[380,404],"displayDensityDpi":440,"dpiConfidence":"medium","dpiBasis":"specific model/display basis","note":"brief device settings explanation"}}',
+  'Use null for numeric DPI fields when uncertain.',
+  'DEVICE PROFILE: '+JSON.stringify(info)
  ].join(' ');
-
  const generated=await gem(AIK(),db.settings.ai.model,prompt,25000,true);
- const raw=generated.text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
- let o;
- try{o=JSON.parse(raw)}catch{throw new Error('Gemini returned invalid JSON')}
+ const raw=generated.text.trim().replace(/^\x60\x60\x60(?:json)?\\s*/i,'').replace(/\\s*\x60\x60\x60$/,'');
+ let o;try{o=JSON.parse(raw)}catch{throw new Error('Gemini returned invalid JSON')}
  if(!o||!Array.isArray(o.values)||o.values.length!==6||!Number.isFinite(Number(o.fire)))throw new Error('Gemini returned the wrong sensitivity shape');
-
- const v=o.values.map(x=>{
-  x=Number(x);
-  if(!Number.isFinite(x))throw new Error('Gemini returned a non-number');
-  return Math.max(1,Math.min(200,Math.round(x)));
- });
+ const v=o.values.map(x=>{x=Number(x);if(!Number.isFinite(x))throw new Error('Gemini returned a non-number');return Math.max(1,Math.min(200,Math.round(x)))});
  for(let i=1;i<5;i++)if(v[i]>v[i-1])v[i]=v[i-1];
-
  const fire=Math.max(1,Math.min(100,Math.round(Number(o.fire))));
  const ds=cleanAiDeviceSettings(o.deviceSettings,info);
-
-
- const note=str(o.note,140);
- return{
-  vals:v,
-  fire,
-  note:(note?note+' · ':'')+'AI-generated from device and play-style information; live web research was not used.',
-  sources:[],
-  searchSuggestions:'',
-  deviceSettings:ds
- };
+ const note=str(o.note,180);
+ return{vals:v,fire,note:(note?note+' · ':'')+'AI-generated using the available device profile and existing player fine-tuning; uncertain hardware facts were not treated as measured.',sources:[],searchSuggestions:'',deviceSettings:ds};
 }
 
 function cleanAiDeviceSettings(raw,info){
  if(!raw||typeof raw!=='object')return null;
-
- const cleanItem=x=>({
-  value:str(x&&x.value,180),
-  detail:str(x&&x.detail,260)
- });
-
- const graphics=cleanItem(raw.graphics);
- const refresh=cleanItem(raw.refresh);
- const power=cleanItem(raw.power);
- const developer=cleanItem(raw.developer);
-
-
-
- const sw=Math.round(num(raw.smallestWidthDp,320,600))||null;
- const dpi=Math.round(num(raw.displayDensityDpi,280,560))||null;
-
+ const cleanItem=x=>({value:str(x&&x.value,180),detail:str(x&&x.detail,260)});
+ const graphics=cleanItem(raw.graphics),refresh=cleanItem(raw.refresh),power=cleanItem(raw.power),developer=cleanItem(raw.developer);
+ const android=String(info&&info.os||'').toLowerCase()==='android';
+ const confidence=['high','medium'].includes(String(raw.dpiConfidence||'').toLowerCase())?String(raw.dpiConfidence).toLowerCase():'estimated';
+ const basis=str(raw.dpiBasis,180),hasBasis=basis.length>=12;
+ const allowNumericDpi=android&&!!(info&&info.modelKnown)&&hasBasis&&confidence!=='estimated';
+ const sw=allowNumericDpi?Math.round(num(raw.smallestWidthDp,320,600)):0;
+ const dpi=allowNumericDpi?Math.round(num(raw.displayDensityDpi,280,560)):0;
  let range=null;
- if(Array.isArray(raw.smallestWidthRangeDp)&&raw.smallestWidthRangeDp.length===2){
-  const lo=Math.round(num(raw.smallestWidthRangeDp[0],320,600));
-  const hi=Math.round(num(raw.smallestWidthRangeDp[1],320,600));
-  if(lo&&hi&&hi>=lo&&hi-lo<=100)range=[lo,hi];
+ if(sw&&Array.isArray(raw.smallestWidthRangeDp)&&raw.smallestWidthRangeDp.length===2){
+  const lo=Math.round(num(raw.smallestWidthRangeDp[0],320,600)),hi=Math.round(num(raw.smallestWidthRangeDp[1],320,600));
+  if(lo&&hi&&hi>=lo&&hi-lo<=60&&lo<=sw&&hi>=sw)range=[lo,hi];
  }
  if(sw&&!range)range=[Math.max(320,sw-12),Math.min(600,sw+12)];
-
- const confidence=['high','medium','low','estimated'].includes(raw.dpiConfidence)
-  ?raw.dpiConfidence:'estimated';
-
- return{
-  graphics,refresh,power,developer,
-  smallestWidthDp:sw,
-  smallestWidthRangeDp:range,
-  displayDensityDpi:dpi,
-  dpiConfidence:confidence,
-  dpiBasis:str(raw.dpiBasis,180),
-  note:str(raw.note,260)
- };
+ return{graphics,refresh,power,developer,smallestWidthDp:sw||null,smallestWidthRangeDp:range,displayDensityDpi:dpi||null,dpiConfidence:allowNumericDpi?confidence:'unknown',dpiBasis:allowNumericDpi?basis:'',note:str(raw.note,260)};
 }
 
 function deviceSettings(info,ai){
@@ -272,6 +230,7 @@ const fail=(c,m,d)=>Object.assign(new Error(m),{code:c,data:d});
 const jbody=req=>new Promise((ok,no)=>{let b=[],n=0;req.on('data',c=>{n+=c.length;if(n>20000){no(fail(413,'Request too large'));req.destroy()}else b.push(c)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(b).toString()||'{}'))}catch{no(fail(400,'Invalid JSON'))}})});
 const str=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
 const num=(v,lo,hi)=>{v=+v;return isFinite(v)&&v>=lo&&v<=hi?v:0};
+const ramGb=v=>{if(typeof v==='number')return num(v,0,64);const m=String(v||'').match(/(\\d+(?:\\.\\d+)?)/);return m?num(m[1],0,64):0};
 const eq=(a,b)=>{const x=crypto.createHash('sha256').update(String(a)).digest(),y=crypto.createHash('sha256').update(String(b)).digest();return crypto.timingSafeEqual(x,y)};
 const hashPw=(p,s)=>crypto.scryptSync(p,s,64).toString('hex');
 function sessOf(req,res){const id=cookies(req).zx_sid;let s=id&&sess.get(id);if(!s){const n=rnd(18);s={id:n,o:{},sh:0,last:0,pend:0,ok:false,gens:0,fails:0,gen:0,lock:0,seen:0};sess.set(n,s);db.stats.sessions++;bump('v')}s.seen=Date.now();sessionsDirty=true;setCookie(req,res,'zx_sid',s.id,{ss:'Lax',age:2592000});if(!id||!sess.has(id))save();return s}
@@ -376,37 +335,46 @@ if(p==='verify'){if(s.sh<S.need)throw fail(400,'Finish sharing first');if(locked
  if(eq(String(b.code||'').trim().toUpperCase(),S.code.toUpperCase())){s.ok=true;s.gens=S.gens;s.fails=0;db.stats.verified++;bump('o');log('verified');save();return send(res,200,state(req,s))}
  s.fails++;db.stats.badCodes++;if(s.fails>=3){s.lock=Date.now()+864e5;db.locks[ih]=s.lock;log('device restricted')}save();throw fail(s.fails>=3?423:400,s.fails>=3?'Too many wrong codes. This device is restricted for 24 hours.':'Wrong code. Attempts left: '+(3-s.fails),{left:Math.max(0,3-s.fails)})}
 if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');const d=b.device||{},name=str(d.name,60);if(!name)throw fail(400,'Choose a device');
- const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},ram=num(d.ram,0,64)||num(catalogue.ram,0,64)||num(facts.ramGB,0,64),cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',T=ZX.tier(nr,ram,cores,gpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
+ const nr=ZX.normalize(name),facts=DEVICE_FACTS[nr.name]||{},catalogue=nr.known||{},catalogueRam=ramGb(catalogue.ram)||ramGb(facts.ramGB),browserRamHint=ramGb(d.ram),ram=catalogueRam||browserRamHint,cores=num(d.cores,0,64),gpu=str(d.gpu,120)||str(catalogue.gpu,120)||facts.gpu||'',cpu=str(d.cpu,120)||str(catalogue.cpu,120)||facts.cpu||'',T=ZX.tier(nr,ram,cores,gpu,cpu),ps=ZX.PS[b.ps]?b.ps:'balanced',tune=ZX.TUNE.hasOwnProperty(String(b.tune))?String(b.tune):'0';
  const hz=nr.known?nr.known.hz:num(d.hz,30,240),r=ZX.calc({tier:T,hz:hz||(nr.known?nr.known.hz:0),size:nr.known?nr.known.sz:num(d.size,4,9),dpr:num(d.dpr,1,5),ps,tune});
  let ai=false,note='',sources=[],searchSuggestions='',fire=Math.max(1,Math.min(100,Math.round(48+(T===3?4:T===1?-3:0)+(hz>=90?3:hz>=60?1:0))));
  const info={
+  profileVersion:4,
   name:nr.name,
   brand:nr.brand,
   modelKnown:!!nr.known,
   deviceCode:str(d.code,40)||null,
   detected:!!d.detected,
   os:str(d.os,30)||str(catalogue.os,30)||null,
+  osVersion:str(d.osv,30)||null,
+  browser:str(d.br,80)||null,
   tier:['','entry','mid','flagship'][T],
-  tierEvidence:nr.known?'device catalogue':(ram||cores||gpu?'partial device hints':'generic default'),
+  tierEvidence:nr.known?'device catalogue':(cpu||gpu||catalogueRam?'model hardware data':(browserRamHint||cores?'coarse browser hints':'generic default')),
   refreshHz:hz||null,
   refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
   screenInches:nr.known?nr.known.sz:(num(d.size,4,9)||null),
-  screenResolution:facts.screenResolution||(num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null),
-  screenPpi:facts.screenPpi||null,
+  screenResolution:facts.screenResolution||catalogue.resolution||null,
+  screenPpi:facts.screenPpi||catalogue.ppi||null,
+  displayResolutionEvidence:facts.screenResolution||catalogue.resolution?'model specification data':'not available',
   pixelRatio:num(d.dpr,1,5)||null,
-  ramGB:ram||null,
-  ramEvidence:(facts.ramGB||catalogue.ram)?'model specification catalogue':ram?'browser memory hint':'unknown',
+  browserViewportPixels:num(d.w,1,10000)&&num(d.h,1,10000)?Math.round(d.w)+'x'+Math.round(d.h):null,
+  browserCssViewport:num(d.cw,1,10000)&&num(d.ch,1,10000)?Math.round(d.cw)+'x'+Math.round(d.ch):null,
+  ramGB:catalogueRam||null,
+  ramEvidence:catalogueRam?'model specification data':browserRamHint?'browser memory class hint only':'unknown',
+  ramClassHint:browserRamHint||null,
   logicalCpuThreadsHint:cores||null,
   cpu:cpu||null,
+  cpuEvidence:cpu?'catalogue / supplied model data':'unknown',
   gpu:gpu||null,
-  modelFacts:Object.keys(facts).length?facts:(catalogue.cpu||catalogue.gpu||catalogue.ram?{cpu:cpu||null,gpu:gpu||null,ramGB:ram||null,os:catalogue.os||null}:null),
-  playStyle:r.style,
+  gpuEvidence:catalogue.gpu||facts.gpu?'catalogue model data':gpu?'browser renderer hint':'unknown',
+  modelFacts:Object.keys(facts).length?facts:(catalogue.cpu||catalogue.gpu||catalogue.ram||catalogue.os||catalogue.resolution?{cpu:cpu||null,gpu:gpu||null,ramGB:catalogueRam||null,os:catalogue.os||null,resolution:catalogue.resolution||null,ppi:catalogue.ppi||null}:null),
+  playerStyle:r.style,
   tuning:TUNE_N[tune]
- };
+ };;
  let recommendedDeviceSettings=deviceSettings(info);
  if(S.ai.enabled){
   if(!AIK())throw fail(503,'Gemini API key is missing. Add it in Admin AI settings.');
-  const cacheKey=crypto.createHash('sha256').update(JSON.stringify({version:3,model:S.ai.model,info})).digest('hex');
+  const cacheKey=crypto.createHash('sha256').update(JSON.stringify({version:4,model:S.ai.model,info})).digest('hex');
   try{
    let o=db.sensiProfiles[cacheKey];
    if(!o||!Array.isArray(o.vals)||o.vals.length!==6){
