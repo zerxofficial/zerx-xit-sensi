@@ -75,7 +75,7 @@ if(app)kind=({FBAN:'Facebook app',FBAV:'Facebook app',Instagram:'Instagram app',
 else if(/; wv\)/.test(u)||(/Android/.test(u)&&/Version\/4\.0/.test(u)&&/Chrome\//.test(u))||(/iPhone|iPad/.test(u)&&!/Safari\//.test(u)))kind='In-app WebView';
 return{name,v,kind}}
 async function detect(){const n=navigator,u=n.userAgent,ud=n.userAgentData;let hi={};
-if(ud&&ud.getHighEntropyValues){try{hi=await ud.getHighEntropyValues(['model','platform','platformVersion','fullVersionList'])}catch{}}
+if(ud&&ud.getHighEntropyValues){try{hi=await Promise.race([ud.getHighEntropyValues(['model','platform','platformVersion','fullVersionList']),new Promise(resolve=>setTimeout(()=>resolve({}),1200))])||{}}catch{hi={}}}
 const iPad=/Macintosh/.test(u)&&n.maxTouchPoints>1,os=/Android/.test(u)?'Android':/iPhone/.test(u)?'iOS':iPad||/iPad/.test(u)?'iPadOS':/Windows/.test(u)?'Windows':/Mac/.test(u)?'macOS':/CrOS/.test(u)?'ChromeOS':/Linux/.test(u)?'Linux':'Other';
 let osv='';if(os==='Android'){const pv=(hi.platformVersion||'').split('.')[0];osv=pv&&+pv>0?pv:(/; K\)/.test(u)?'':(u.match(/Android ([\d.]+)/)||[])[1]||'')}
 else if(os==='iOS'||os==='iPadOS')osv=((u.match(/OS (\d+[_\d]*) like/)||[])[1]||'').replace(/_/g,'.').replace(/\.0$/,'');
@@ -130,7 +130,7 @@ const no='Blocked by browser',T=[['Detected device',d.name,1,d.approx||(d.code?(
 ['CPU threads',d.cores||'',0],['Touch points',d.touch||'',0],['Graphics (GPU)',d.gpu,1]];
 const have=T.slice(1).filter(t=>t[1]).length+(d.code||d.approx?1:0),tot=T.length;
 $('#dgrid').innerHTML=T.map(([k,v,w,s])=>`<div class="tile${w?' wide':''}"><i>${k}</i>${v?`<b>${esc(v)}</b>`:`<b class="dim">${no}</b>`}${s?`<span class="sub">${esc(s)}</span>`:''}</div>`).join('')+`<div class="conf wide"><div class="cb"><span style="width:${Math.round(have/tot*100)}%"></span></div><small>${have} of ${tot} signals read from this device</small><button type="button" id="rescan">Rescan</button></div>`;
-$('#rescan').onclick=async()=>{$('#dgrid').innerHTML='<div class="tile wide"><i>Detected device</i><b>Scanning…</b></div>';drawDetect(await detect())};
+$('#rescan').onclick=async()=>{$('#dgrid').innerHTML='<div class="tile wide"><i>Detected device</i><b>Scanning…</b></div>';try{drawDetect(await Promise.race([detect(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Device detection timed out')),4500))]))}catch{$('#dgrid').innerHTML='<div class="tile wide"><i>Detected device</i><b>Automatic detection unavailable</b><span class="sub">Choose Another Device to select your phone manually.</span></div>';$('#dnote').textContent='You can still select your phone under Another Device.'}};
 $('#dnote').textContent=d.framed&&(!d.code||!d.gpu)?'This preview runs inside a frame, so the browser withholds some phone details. On the live HTTPS site, only browser-supported signals are read.':d.kind?'You are inside an in-app browser ('+d.kind+'). Open the site in Chrome or Safari for the most accurate browser readings.':d.mobile?(d.known?'Matched in the device database. Verify the editable specifications below.':d.code?'Model code read. Review the editable specifications below.':'Your browser hides the exact model. Search your phone under Another Device for a tighter match.'):'This looks like a computer. Use Another Device to pick your phone.';
 renderDeviceSpecs(d);
 }
@@ -227,11 +227,20 @@ async function confirmShare(){if(!pend||vm.hidden)return;if(Date.now()-pendAt<30
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)confirmShare()});
 
 /* ---------- boot ---------- */
-(async()=>{try{cfg=await api('config')}catch{toast('Server unreachable');return}
-$('#cwa').href=cfg.wa;$('#ctg').href=cfg.tg;$('#ftg').href=cfg.tg;$('#fwa').href=cfg.wa;if(cfg.yt)$('#fyt').href=cfg.yt;
+(async()=>{
+// Device selection must remain usable even if the configuration or state API is slow or offline.
+const defaultStyles=()=>Object.fromEntries(Object.entries(ZX.PS).map(([k,v])=>[k,{n:v.n,d:v.d}]));
+try{cfg=await Promise.race([api('config'),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Configuration request timed out')),4000))])}
+catch{cfg={styles:defaultStyles()};toast('Server unavailable — device selection is still available')}
+if(!cfg.styles||!Object.keys(cfg.styles).length)cfg.styles=defaultStyles();
+if(cfg.wa)$('#cwa').href=cfg.wa;if(cfg.tg){$('#ctg').href=cfg.tg;$('#ftg').href=cfg.tg;$('#fwa').href=cfg.wa}if(cfg.yt)$('#fyt').href=cfg.yt;
 if(!window.ZXP&&cfg.maxim){const m=$('#maxim');m.onload=()=>{m.hidden=false;$('#sil').setAttribute('display','none')};m.src='/api/brand/maxim'}if(window.ZX&&cfg.custom&&cfg.custom.length)ZX.setCustom(cfg.custom);if(window.ZX){$('#nphones').textContent=ZX.LIST.length.toLocaleString('en-US');$('#nbrands').textContent=ZX.BRANDS.length}
 if(cfg.fx){if(cfg.fx.spot===false){window.__nospot=1;const s=$('#spot');if(s)s.remove()}if(cfg.fx.art===false)window.__noart=1}
 {const nb=$('#notice'),n=(cfg.notices||[])[0];if(n&&sessionStorage.getItem('zx_n')!==n.id){nb.hidden=false;nb.innerHTML='<span>'+esc(n.text)+'</span>'+(n.link?'<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Open</a>':'')+'<button type="button" aria-label="Dismiss">×</button>';nb.querySelector('button').onclick=()=>{nb.hidden=true;try{sessionStorage.setItem('zx_n',n.id)}catch{}}}}
-$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();go(1);await refresh();
-const d=await detect();drawDetect(d)})();
+$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();go(1);
+const detection=detect();
+await Promise.race([refresh(),new Promise(resolve=>setTimeout(resolve,4500))]);
+try{drawDetect(await Promise.race([detection,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Device detection timed out')),4500))]))}
+catch{const ua=navigator.userAgent;S.det={name:'Unidentified phone',brand:'',os:/Android/i.test(ua)?'Android':'Unknown',br:browserOf(ua).name,cw:screen.width,ch:screen.height,w:Math.round(screen.width*(devicePixelRatio||1)),h:Math.round(screen.height*(devicePixelRatio||1)),dpr:devicePixelRatio||1,hz:0,touch:navigator.maxTouchPoints||0,mobile:true,detected:true};drawDetect(S.det);$('#dnote').textContent='Automatic detection was unavailable. Choose Another Device to search for your exact phone, or continue with the browser details shown.'}
+})();
 })();
