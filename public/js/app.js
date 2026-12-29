@@ -117,15 +117,32 @@ let selB='';
 const mono=n=>String(n).replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase()||'?',TN=['','Entry-level','Mid-range','Flagship'];
 const hl=(t,q)=>{q=q.trim();const i=q?t.toLowerCase().indexOf(q.toLowerCase()):-1;return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
 const meter=t=>`<span class="mt" title="${TN[t]||''}">${[1,2,3].map(i=>`<i class="${i<=t?'on':''}"></i>`).join('')}</span>`;
-function fillSpecs(d){const known=window.ZX&&d&&d.name?ZX.normalize(d.name).known:null;const put=(id,v)=>{const el=$('#'+id);if(el)el.value=v===undefined||v===null?'':String(v)};put('specCpu',known&&known.cpu||'');put('specGpu',known&&known.gpu||'');put('specRam',parseFloat(known&&known.ram)||d&&d.ram||'');put('specOs',d&&d.osv?((d.os||'Android')+' '+d.osv):known&&known.osv||known&&known.os||'');put('specResolution',known&&known.resolution||(d&&d.w&&d.h?Math.round(d.w)+'x'+Math.round(d.h):''));put('specHz',known&&known.hz||d&&d.hz||'');put('specSize',known&&known.sz||'');put('specPpi',known&&known.ppi||'');put('specDpi',known&&known.displayDpi||'');put('specSmallest',known&&known.smallestWidthDp||'');put('specYear',known&&known.year||'');put('specMonths','')}
+function fillSpecs(d){
+ const known=window.ZX&&d&&d.name?ZX.normalize(d.name).known:null;
+ const first=(...v)=>v.find(x=>x!==undefined&&x!==null&&x!=='')??'';
+ const put=(id,v)=>{const el=$('#'+id);if(el)el.value=v===undefined||v===null?'':String(v)};
+ put('specCpu',first(d&&d.cpu,known&&known.cpu));
+ put('specGpu',first(d&&d.gpu,known&&known.gpu));
+ put('specRam',first(parseFloat(d&&d.ram)||'',parseFloat(known&&known.ram)||''));
+ put('specOs',first(d&&d.osv?((d.os||'Android')+' '+d.osv):'',known&&known.osv,known&&known.os));
+ put('specResolution',first(d&&d.resolution,known&&known.resolution,d&&d.w&&d.h?Math.round(d.w)+'x'+Math.round(d.h):''));
+ put('specHz',first(d&&d.hz,known&&known.hz));
+ put('specSize',first(d&&d.size,known&&known.sz));
+ put('specPpi',first(d&&d.ppi,known&&known.ppi));
+ put('specDpi',first(d&&d.displayDpi,known&&known.displayDpi));
+ put('specSmallest',first(d&&d.smallestWidthDp,known&&known.smallestWidthDp));
+ put('specYear',first(d&&d.manufactureYear,known&&known.year));
+ put('specMonths',first(d&&d.usageMonths,''));
+}
 const pick=(name,brand,sub)=>{S.dev={name,brand,detected:false};fillSpecs(S.dev);$('#picked').hidden=false;$('#pkm').textContent=mono(brand||name);$('#pkn').textContent=name;$('#pks').textContent=sub||'Estimated from the brand and model family';['#sres','#bchips'].forEach(s=>$(s).hidden=true);$('#q').closest('.sbox').hidden=true;$('#q').value=name};
 const chips=(list,sel)=>{$('#bchips').hidden=!list.length;$('#bchips').innerHTML=list.map(b=>`<button type="button" data-b="${esc(b)}" class="${b===sel?'on':''}">${esc(b)}</button>`).join('')};
 function runSearch(){if(!window.ZX)return;const q=$('#q').value.trim(),all=ZX.BRANDS.slice().sort((a,b)=>a.localeCompare(b)),box=$('#sres');$('#qx').hidden=!q;$('#sres').hidden=false;$('#q').setAttribute('aria-expanded','true');
 if(!q&&!selB){chips(all,'');box.innerHTML=`<div class="empty"><b>Search ${ZX.LIST.length.toLocaleString('en-US')} phones</b><small>Type a brand or model, or tap a brand above.</small></div>`;return}
-const r=ZX.search(q,selB);chips(selB?all:r.brands,selB);
-const head=selB||(r.brands.length&&r.brands.length<4?r.brands.join(' · '):'Results'),cnt=r.items.length+(r.items.length===1?' phone':' phones');
-box.innerHTML=`<div class="hd"><span>${esc(head)}</span><em>${cnt}</em></div>`+(r.items.length?r.items.map(i=>`<button type="button" class="row" role="option" data-n="${esc(i.name)}" data-b="${esc(i.brand)}" data-s="${esc(i.sub)}"><span class="mono2">${esc(mono(i.brand))}</span><span class="rt"><b>${hl(i.name,q)}</b><small>${esc(i.sub)}</small></span>${meter(i.t)}</button>`).join(''):`<div class="empty"><b>No phone matches “${esc(q)}”</b><small>Check the spelling, or use it as typed below.</small></div>`)+(q?`<button type="button" class="row alt" data-n="${esc(q)}" data-b=""><span class="mono2">+</span><span class="rt"><b>Use “${esc(q)}” as typed</b><small>Not listed. Values are estimated from the brand and model family.</small></span></button>`:'')}
-$('#q').oninput=()=>{selB='';S.dev=null;runSearch()};
+const r=ZX.search(q,selB),shown=r.items.slice(0,80);chips(selB?all:r.brands,selB);
+const head=selB||(r.brands.length&&r.brands.length<4?r.brands.join(' · '):'Results'),cnt=r.items.length>80?'Showing first 80 matches':r.items.length+(r.items.length===1?' phone':' phones');
+const markup=`<div class="hd"><span>${esc(head)}</span><em>${cnt}</em></div>`+(shown.length?shown.map(i=>`<button type="button" class="row" role="option" data-n="${esc(i.name)}" data-b="${esc(i.brand)}" data-s="${esc(i.sub)}"><span class="mono2">${esc(mono(i.brand))}</span><span class="rt"><b>${hl(i.name,q)}</b><small>${esc(i.sub)}</small></span>${meter(i.t)}</button>`).join(''):`<div class="empty"><b>No phone matches “${esc(q)}”</b><small>Check the spelling, or use it as typed below.</small></div>`)+(q?`<button type="button" class="row alt" data-n="${esc(q)}" data-b=""><span class="mono2">+</span><span class="rt"><b>Use “${esc(q)}” as typed</b><small>Not listed. Values are estimated from the brand and model family.</small></span></button>`:'');
+if(box.innerHTML!==markup)box.innerHTML=markup;}
+let searchFrame=0;$('#q').oninput=()=>{selB='';S.dev=null;if(!searchFrame)searchFrame=requestAnimationFrame(()=>{searchFrame=0;runSearch()})};
 $('#q').onfocus=runSearch;
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&$('#q').value.trim()){e.preventDefault();const f=$('#sres .row');f?pick(f.dataset.n,f.dataset.b,f.dataset.s):pick($('#q').value.trim(),'')}if(e.key==='Escape')$('#sres').hidden=true};
 $('#qx').onclick=()=>{$('#q').value='';selB='';S.dev=null;runSearch();$('#q').focus()};
