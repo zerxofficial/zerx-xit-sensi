@@ -47,15 +47,24 @@ jobs:
           BASE_URL: https://zerx-xit-sensi.onrender.com
         run: node tests/ios-webkit-smoke.cjs
 
+
+  termux-patch:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
       - name: Package patch for Termux
-        if: github.event_name == 'pull_request'
         run: |
           git fetch origin "${GITHUB_BASE_REF}"
           git diff --binary "FETCH_HEAD...HEAD" > zerx-xit-sensi.patch
           zip -q zerx-xit-sensi-patch.zip zerx-xit-sensi.patch
 
       - name: Upload patch archive
-        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: zerx-xit-sensi-patch
