@@ -54,9 +54,10 @@
 <div class="sres" id="sres" role="listbox" aria-label="Matching devices"></div>
 <div class="pick" id="picked" hidden><span class="mono2" id="pkm">XX</span><div><i>Selected phone</i><b id="pkn"></b><small id="pks"></small></div><button type="button" id="pchg">Change</button></div>
 <p class="muted small">Not listed? Type the exact name and use it as typed. The engine estimates from the brand and model family.</p></div>
-<div class="profile-card"><h3>Detailed device profile</h3><p class="muted small">Check detected information and correct it if needed. Browser readings are estimates; your phone's Settings app is the best source for exact specifications.</p>
+<div class="profile-card"><h3>Detailed device profile</h3><p class="muted small">Known phone specifications and browser-readable signals are filled automatically. During an AI request, the generator can research missing model specifications and add sourced values. Check the exact model variant and edit anything incorrect. Browsers cannot read your current Android DPI or Smallest width, so enter those manually if you know them.</p>
 <div class="f c2">
 <div><label for="specCpu">Processor / chipset</label><input id="specCpu" class="q" maxlength="100" placeholder="e.g. Snapdragon 7s Gen 2"></div>
+<div><label for="specClass">Processor class</label><select id="specClass" class="q"><option value="">Not confirmed</option><option value="entry">Entry-level</option><option value="mid">Mid-range</option><option value="upper-mid">Upper mid-range</option><option value="flagship">Flagship</option></select></div>
 <div><label for="specGpu">Graphics processor (GPU)</label><input id="specGpu" class="q" maxlength="100" placeholder="e.g. Adreno 710"></div>
 <div><label for="specRam">RAM (GB)</label><input id="specRam" class="q" type="number" min="1" max="64" step="1" placeholder="8"></div>
 <div><label for="specOs">Android / iOS version</label><input id="specOs" class="q" maxlength="24" placeholder="Android 14"></div>
@@ -64,8 +65,8 @@
 <div><label for="specHz">Display refresh rate (Hz)</label><input id="specHz" class="q" type="number" min="30" max="240" step="1" placeholder="90 or 120"></div>
 <div><label for="specSize">Screen size (inches)</label><input id="specSize" class="q" type="number" min="3" max="9" step="0.1" placeholder="6.5"></div>
 <div><label for="specPpi">Pixel density (PPI)</label><input id="specPpi" class="q" type="number" min="100" max="1000" placeholder="e.g. 395"></div>
-<div><label for="specDpi">Current display density (DPI)</label><input id="specDpi" class="q" type="number" min="120" max="800" placeholder="If known from your settings"></div>
-<div><label for="specSmallest">Smallest width (dp)</label><input id="specSmallest" class="q" type="number" min="240" max="1000" placeholder="Optional Android value"></div>
+<div><label for="specDpi">Current display density (DPI · manual)</label><input id="specDpi" class="q" type="number" min="120" max="800" placeholder="If known from your settings"></div>
+<div><label for="specSmallest">Smallest width (dp · manual)</label><input id="specSmallest" class="q" type="number" min="240" max="1000" placeholder="Optional Android value"></div>
 <div><label for="specYear">Manufacture / release year</label><input id="specYear" class="q" type="number" min="2005" max="2035" placeholder="e.g. 2023"></div>
 <div><label for="specMonths">How long have you used this phone? (months)</label><input id="specMonths" class="q" type="number" min="0" max="240" placeholder="e.g. 18"></div>
 </div></div></section>
@@ -77,6 +78,10 @@
 <div><label for="aimPreference">Preferred aim feel</label><select id="aimPreference" class="q"><option value="controlled">Controlled and steady</option><option value="balanced" selected>Balanced</option><option value="fast">Fast / responsive</option></select></div>
 <div><label for="movementPreference">Movement style</label><select id="movementPreference" class="q"><option value="aggressive">Aggressive / rush</option><option value="balanced" selected>Balanced</option><option value="defensive">Defensive / hold position</option></select></div>
 <div><label for="scopePreference">Most-used aim / scope</label><select id="scopePreference" class="q"><option value="red-dot">Red Dot / close range</option><option value="mixed" selected>Mixed scopes</option><option value="long-range">Long range / sniper</option></select></div>
+<div><label for="gameMode">Main game mode</label><select id="gameMode" class="q"><option value="mixed">Mixed modes</option><option value="battle-royale">Battle Royale</option><option value="clash-squad">Clash Squad</option><option value="ranked">Ranked / competitive</option></select></div>
+<div><label for="gyroUse">Gyroscope use</label><select id="gyroUse" class="q"><option value="none">Do not use gyro</option><option value="sometimes">Sometimes</option><option value="always">Always / frequently</option><option value="learning">Learning gyro</option></select></div>
+<div><label for="engagementRange">Preferred engagement distance</label><select id="engagementRange" class="q"><option value="mixed">Mixed distances</option><option value="close">Mostly close range</option><option value="mid">Mostly mid range</option><option value="long">Mostly long range</option></select></div>
+<div><label for="aimTechnique">Preferred aiming technique</label><select id="aimTechnique" class="q"><option value="drag">Drag / flick aiming</option><option value="steady">Steady tracking</option><option value="quick-switch">Quick scope / switch</option><option value="mixed">Mixed technique</option></select></div>
 <div><label for="performanceIssues">Device or gameplay issues (optional)</label><textarea id="performanceIssues" class="q" rows="3" maxlength="300" placeholder="e.g. frame drops, touch delay, overheating, aim feels too fast"></textarea></div>
 </div></div></section>
 <section class="pn" id="pn3" hidden><h2>Fine tuning</h2><p class="muted">Choose the sensitivity direction that feels closest to your control preference.</p>
