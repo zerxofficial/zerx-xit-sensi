@@ -96,7 +96,7 @@ async function aiTune(info){
   'You are the ZERX XIT device-aware Free Fire sensitivity and Android display-settings engine.',
   'Generate the six sensitivity values, Fire Button Size, and practical device settings together.',
   'Use every supplied device signal, but respect its evidence label. Catalogue facts are model specifications; browser RAM and CPU values are only coarse hints; browser viewport pixels are not the physical panel resolution.',
-  'Use the exact selected model, model code, brand, platform, chipset, GPU, RAM evidence, hardware tier, screen size, known resolution/PPI, refresh-rate evidence, pixel ratio, play style, and fine-tuning preference.',
+  'Use the exact selected model, model code, brand, platform, chipset, GPU, RAM evidence, admin-supplied performance and gaming scores when present, hardware tier, screen size, known resolution/PPI, refresh-rate evidence, pixel ratio, play style, and fine-tuning preference.',
   'Do not invent a chipset, GPU, RAM amount, physical resolution, PPI, or factory Android density. If a value is not known with reasonable confidence, treat it as unknown.',
   'Sensitivity must be model-aware and style-aware, not a copied generic preset and not a simple fixed multiplier of the built-in calculator. Balance screen size, refresh rate, hardware capability, and the selected play style. Higher refresh rate does not automatically mean higher sensitivity.',
   'Return six practical integer sensitivity values from 1 to 200: General, Red Dot, 2x Scope, 4x Scope, Sniper Scope, Free Look. Keep General >= Red Dot >= 2x Scope >= 4x Scope >= Sniper Scope. Free Look is independent.',
@@ -210,7 +210,7 @@ function deviceSettings(info,ai){
 }
 const bump=
 k=>{const h=String(Math.floor(Date.now()/36e5)),H=db.stats.hourly;(H[h]=H[h]||{v:0,g:0,s:0,o:0})[k]++;const ks=Object.keys(H);if(ks.length>72)ks.sort().slice(0,ks.length-72).forEach(x=>delete H[x])};
-const customList=()=>db.devices.map(d=>({b:d.brand,m:d.model,t:d.gam>=80?3:d.gam>=50?2:1,hz:d.hz||60,sz:d.sz||6.5,cpu:d.cpu||'',ram:d.ram||'',gpu:d.gpu||'',os:d.os||'',c:1}));
+const customList=()=>db.devices.map(d=>({b:d.brand,m:d.model,t:d.gam>=80?3:d.gam>=50?2:1,hz:d.hz||60,sz:d.sz||6.5,cpu:d.cpu||'',ram:d.ram||'',gpu:d.gpu||'',os:d.os||'',perf:d.perf||0,gam:d.gam||0,c:1}));
 ZX.setCustom(customList());
 db.deviceSessions=db.deviceSessions||{};db.adminSessions=db.adminSessions||{};const hits=new Map(),sess=new Map(Object.entries(db.deviceSessions)),adm=new Map(Object.entries(db.adminSessions));let sessionsDirty=false;persistState=()=>{db.deviceSessions=Object.fromEntries(sess);db.adminSessions=Object.fromEntries(adm)};
 const rl=(k,max,win)=>{const n=Date.now();let h=hits.get(k);if(!h||n>h.t){h={c:0,t:n+win};hits.set(k,h)}return++h.c<=max};
@@ -349,6 +349,8 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   osVersion:str(d.osv,30)||null,
   browser:str(d.br,80)||null,
   tier:['','entry','mid','flagship'][T],
+  performanceScore:num(catalogue.perf,0,100)||null,
+  gamingScore:num(catalogue.gam,0,100)||null,
   tierEvidence:nr.known?'device catalogue':(cpu||gpu||catalogueRam?'model hardware data':(browserRamHint||cores?'coarse browser hints':'generic default')),
   refreshHz:hz||null,
   refreshRateEvidence:nr.known?'device catalogue':hz?'browser frame-rate estimate':'unknown',
