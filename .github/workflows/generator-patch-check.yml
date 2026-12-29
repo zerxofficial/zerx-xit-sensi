@@ -1,4 +1,4 @@
-name: Generator patch checks # final validation after source and admin updates
+name: Generator patch checks # verify final source snapshot
 on:
   push:
     branches:
