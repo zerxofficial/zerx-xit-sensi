@@ -91,3 +91,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{
 
 /* Combined WhatsApp and Telegram join-link editor */
 .join-row{grid-template-columns:minmax(120px,.8fr) minmax(140px,1fr) minmax(0,1.6fr) auto}.join-row .q{width:100%}@media(max-width:650px){.join-row{grid-template-columns:1fr}.join-row .btn{justify-self:start}}
+
+/* Focus polish: keep one crisp field edge in every admin theme colour. */
+.f input:focus-visible,.f select:focus-visible,.f textarea:focus-visible,
+.q:focus-visible,.cw input:focus-visible{outline:0;outline-offset:0;box-shadow:none}
