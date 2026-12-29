@@ -125,8 +125,8 @@ const hl=(t,q)=>{q=q.trim();const i=q?t.toLowerCase().indexOf(q.toLowerCase()):-
 const meter=t=>`<span class="mt" title="${TN[t]||''}">${[1,2,3].map(i=>`<i class="${i<=t?'on':''}"></i>`).join('')}</span>`;
 const pick=(name,brand,sub)=>{S.dev={name,brand,detected:false};S.specTouched={};S.specs={};$('#specGrid [data-spec]').forEach(el=>{el.value='';delete el.dataset.source});$('#picked').hidden=false;$('#pkm').textContent=mono(brand||name);$('#pkn').textContent=name;$('#pks').textContent=sub||'Estimated from the brand and model family';['#sres','#bchips'].forEach(s=>$(s).hidden=true);$('#q').closest('.sbox').hidden=true;$('#q').value=name;bindSpecUi();lookupSpecs()};
 const chips=(list,sel)=>{$('#bchips').hidden=!list.length;$('#bchips').innerHTML=list.map(b=>`<button type="button" data-b="${esc(b)}" class="${b===sel?'on':''}">${esc(b)}</button>`).join('')};
-let searchTimer=0;
-function runSearch(){if(!window.ZX)return;const q=$('#q').value.trim(),all=ZX.BRANDS.slice().sort((a,b)=>a.localeCompare(b)),box=$('#sres');$('#qx').hidden=!q;$('#sres').hidden=false;$('#q').setAttribute('aria-expanded','true');
+let searchTimer=0,lastSearchKey=null;
+function runSearch(){if(!window.ZX)return;const q=$('#q').value.trim(),key=q+'\\u0000'+selB;if(key===lastSearchKey)return;lastSearchKey=key;const all=ZX.BRANDS.slice().sort((a,b)=>a.localeCompare(b)),box=$('#sres');$('#qx').hidden=!q;$('#sres').hidden=false;$('#q').setAttribute('aria-expanded','true');
 if(!q&&!selB){chips(all,'');box.innerHTML=`<div class="empty"><b>Search ${ZX.LIST.length.toLocaleString('en-US')} phones</b><small>Type a brand or model, or tap a brand above.</small></div>`;return}
 const r=ZX.search(q,selB);chips(selB?all:r.brands,selB);
 const head=selB||(r.brands.length&&r.brands.length<4?r.brands.join(' · '):'Results'),cnt=r.items.length+(r.items.length===1?' phone':' phones');
