@@ -370,7 +370,7 @@ if(p==='generate'){if(!s.ok||s.gens<1)throw fail(403,'Verification required');co
   modelFacts:Object.keys(facts).length?facts:(catalogue.cpu||catalogue.gpu||catalogue.ram||catalogue.os||catalogue.resolution?{cpu:cpu||null,gpu:gpu||null,ramGB:catalogueRam||null,os:catalogue.os||null,resolution:catalogue.resolution||null,ppi:catalogue.ppi||null}:null),
   playerStyle:r.style,
   tuning:TUNE_N[tune]
- };;
+ };
  let recommendedDeviceSettings=deviceSettings(info);
  if(S.ai.enabled){
   if(!AIK())throw fail(503,'Gemini API key is missing. Add it in Admin AI settings.');
