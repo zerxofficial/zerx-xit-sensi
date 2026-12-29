@@ -84,3 +84,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 @media(max-width:959px){.ph .live{display:none}}
+
+/* One focus indicator only; retain keyboard visibility without stacked borders/shadows. */
+.f input:focus,.f select:focus,.f textarea:focus,.q:focus{border-color:var(--line)!important;box-shadow:none!important;outline:0!important}
+:where(input,select,textarea,button):focus{box-shadow:none}
+:where(input,select,textarea,button):focus-visible{outline:2px solid #fff;outline-offset:2px}
