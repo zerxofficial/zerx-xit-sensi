@@ -1,4 +1,4 @@
-name: Generator patch checks # verify final source snapshot
+name: Generator patch checks # final source snapshot v2
 on:
   push:
     branches:
