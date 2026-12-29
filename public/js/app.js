@@ -75,7 +75,7 @@ if(app)kind=({FBAN:'Facebook app',FBAV:'Facebook app',Instagram:'Instagram app',
 else if(/; wv\)/.test(u)||(/Android/.test(u)&&/Version\/4\.0/.test(u)&&/Chrome\//.test(u))||(/iPhone|iPad/.test(u)&&!/Safari\//.test(u)))kind='In-app WebView';
 return{name,v,kind}}
 async function detect(){const n=navigator,u=n.userAgent,ud=n.userAgentData;let hi={};
-if(ud&&ud.getHighEntropyValues){try{hi=await ud.getHighEntropyValues(['model','platform','platformVersion','fullVersionList'])}catch{}}
+if(ud&&ud.getHighEntropyValues){try{hi=await Promise.race([ud.getHighEntropyValues(['model','platform','platformVersion','fullVersionList']),new Promise(resolve=>setTimeout(()=>resolve({}),1200))])||{}}catch{hi={}}}
 const iPad=/Macintosh/.test(u)&&n.maxTouchPoints>1,os=/Android/.test(u)?'Android':/iPhone/.test(u)?'iOS':iPad||/iPad/.test(u)?'iPadOS':/Windows/.test(u)?'Windows':/Mac/.test(u)?'macOS':/CrOS/.test(u)?'ChromeOS':/Linux/.test(u)?'Linux':'Other';
 let osv='';if(os==='Android'){const pv=(hi.platformVersion||'').split('.')[0];osv=pv&&+pv>0?pv:(/; K\)/.test(u)?'':(u.match(/Android ([\d.]+)/)||[])[1]||'')}
 else if(os==='iOS'||os==='iPadOS')osv=((u.match(/OS (\d+[_\d]*) like/)||[])[1]||'').replace(/_/g,'.').replace(/\.0$/,'');
@@ -232,6 +232,14 @@ $('#cwa').href=cfg.wa;$('#ctg').href=cfg.tg;$('#ftg').href=cfg.tg;$('#fwa').href
 if(!window.ZXP&&cfg.maxim){const m=$('#maxim');m.onload=()=>{m.hidden=false;$('#sil').setAttribute('display','none')};m.src='/api/brand/maxim'}if(window.ZX&&cfg.custom&&cfg.custom.length)ZX.setCustom(cfg.custom);if(window.ZX){$('#nphones').textContent=ZX.LIST.length.toLocaleString('en-US');$('#nbrands').textContent=ZX.BRANDS.length}
 if(cfg.fx){if(cfg.fx.spot===false){window.__nospot=1;const s=$('#spot');if(s)s.remove()}if(cfg.fx.art===false)window.__noart=1}
 {const nb=$('#notice'),n=(cfg.notices||[])[0];if(n&&sessionStorage.getItem('zx_n')!==n.id){nb.hidden=false;nb.innerHTML='<span>'+esc(n.text)+'</span>'+(n.link?'<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Open</a>':'')+'<button type="button" aria-label="Dismiss">×</button>';nb.querySelector('button').onclick=()=>{nb.hidden=true;try{sessionStorage.setItem('zx_n',n.id)}catch{}}}}
-$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();go(1);await refresh();
-const d=await detect();drawDetect(d)})();
+$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();go(1);
+// Start detection immediately; never let a slow state API or browser hint block device selection.
+const detection=detect();
+await Promise.race([refresh(),new Promise(resolve=>setTimeout(resolve,4500))]);
+try{const d=await Promise.race([detection,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Device detection timed out')),4500))]);drawDetect(d)}catch(e){
+ S.det={name:'Unidentified phone',brand:'',os:/Android/i.test(navigator.userAgent)?'Android':'Unknown',br:browserOf(navigator.userAgent).name,cw:screen.width,ch:screen.height,w:Math.round(screen.width*(devicePixelRatio||1)),h:Math.round(screen.height*(devicePixelRatio||1)),dpr:devicePixelRatio||1,hz:0,touch:navigator.maxTouchPoints||0,mobile:true,detected:true};
+ drawDetect(S.det);$('#dnote').textContent='Automatic detection was unavailable. Choose Another Device to search for your exact phone, or continue with the browser details shown.';
+ $('#dgrid').insertAdjacentHTML('afterbegin','<div class="tile wide"><b>Detection took too long</b><span class="sub">You can still choose a phone manually.</span></div>');
+ }
+})();
 })();
