@@ -13,7 +13,7 @@ RAW.split('\n').forEach(function(line){var a=line.split('|');if(a.length<5)retur
 var BRANDS=[];LIST.forEach(function(e){if(BRANDS.indexOf(e.b)<0)BRANDS.push(e.b)});
 var BASE=LIST.slice();
 /* admin-added devices override the built-in catalogue (same name replaces it) and appear first in search */
-function setCustom(arr){var c=[],seen={};(arr||[]).forEach(function(d){var n=full(d.b,d.m),k=n.toLowerCase();if(seen[k])return;seen[k]=1;c.push({b:d.b,m:d.m,t:d.t,hz:d.hz,sz:d.sz,n:n,cpu:d.cpu||'',ram:d.ram||'',gpu:d.gpu||'',os:d.os||'',osv:d.osv||'',resolution:d.resolution||'',ppi:d.ppi||0,displayDpi:d.displayDpi||0,smallestWidthDp:d.smallestWidthDp||0,year:d.year||0,c:1})});
+function setCustom(arr){var c=[],seen={};(arr||[]).forEach(function(d){var n=full(d.b,d.m),k=n.toLowerCase();if(seen[k])return;seen[k]=1;c.push({b:d.b,m:d.m,t:d.t,hz:d.hz,sz:d.sz,n:n,cpu:d.cpu||'',ram:d.ram||'',gpu:d.gpu||'',os:d.os||'',c:1})});
 LIST.length=0;c.forEach(function(x){LIST.push(x)});BASE.forEach(function(x){if(!seen[x.n.toLowerCase()])LIST.push(x)});
 BRANDS.length=0;LIST.forEach(function(e){if(BRANDS.indexOf(e.b)<0)BRANDS.push(e.b)})}
 var TIERN=['','Entry-level','Mid-range','Flagship'];

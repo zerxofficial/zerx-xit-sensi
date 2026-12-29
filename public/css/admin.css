@@ -84,10 +84,3 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 @media(max-width:959px){.ph .live{display:none}}
-
-
-/* Manage multiple Telegram join destinations */
-.tg-admin{grid-column:1/-1;min-width:0}.tg-admin>label{display:block;font:11px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin:8px 0}.tg-admin>.hint{margin:0 0 10px}.tg-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;align-items:end;gap:10px;margin:10px 0;padding:10px;border:1px solid var(--line);background:var(--in)}.tg-row>div{min-width:0}.tg-row .btn{height:42px}@media(max-width:650px){.tg-row{grid-template-columns:1fr}.tg-row .btn{justify-self:start}}
-
-/* Combined WhatsApp and Telegram join-link editor */
-.join-row{grid-template-columns:minmax(120px,.8fr) minmax(140px,1fr) minmax(0,1.6fr) auto}.join-row .q{width:100%}@media(max-width:650px){.join-row{grid-template-columns:1fr}.join-row .btn{justify-self:start}}
