@@ -1,4 +1,4 @@
-name: Generator patch checks
+name: Generator patch checks # rerun after final generator changes
 on:
   push:
     branches:
