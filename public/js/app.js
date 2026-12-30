@@ -1,3 +1,5 @@
+/* WhatsApp channel link: Android keeps the same "Open with" app chooser (WhatsApp, Business, GB...) but lands on the channel itself, not the share screen. */
+function waChannelUrl(href){const m=/whatsapp\.com\/channel\/([A-Za-z0-9_-]+)/i.exec(href||'');if(!m||!/android/i.test(navigator.userAgent))return href;return 'intent://channel/'+m[1]+'#Intent;scheme=whatsapp;S.browser_fallback_url='+encodeURIComponent(href)+';end'}
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -179,7 +181,7 @@ if(n===1)h=`<p class="muted"><b>Step 1.</b> Join every required channel below. C
 else if(n===2)h=`<p class="muted"><b>Step 2.</b> Share the invite on WhatsApp ${st.need} times with friends or groups.</p><div class="cnt">${st.shares} / ${st.need}</div><p class="err">${esc(err)}</p><div class="stack"><button class="btn light" data-a="share">Share on WhatsApp</button><button class="btn" data-a="close">Cancel</button></div><p class="muted small">Each share counts when you return from WhatsApp, at most once every few seconds. The site can’t see who received it.</p>`;
 else {const codeChannel=joinChannels().find(ch=>ch.platform==='whatsapp')||joinChannels()[0];h=`<p class="muted"><b>Step 3.</b> Check ${esc(codeChannel.label)} for the latest verification code, then enter it below.</p><label for="vc">Verification code</label><input id="vc" autocomplete="off" maxlength="40" placeholder="Enter verification code">${cfg.hint?`<p class="muted small">${esc(cfg.hint)}</p>`:''}<p class="muted small">You have three attempts. After the third wrong code this device is restricted.</p><p class="err">${esc(err)}</p><div class="stack"><button class="btn light" data-a="ver">Verify &amp; Continue</button><button class="btn" data-a="close">Cancel</button></div>`}
 $('#vbody').innerHTML=h;const c=$('#vc');if(c)c.focus()}
-vm.onclick=async e=>{if(e.target===vm)return closeV();const ch=e.target.closest('[data-ch]');if(ch){e.preventDefault();const payload=JSON.stringify({ch:ch.dataset.ch}),body=new Blob([payload],{type:'application/json'});if(!navigator.sendBeacon('/api/open',body))fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:payload,credentials:'same-origin',keepalive:true}).catch(()=>{});if(ch.dataset.platform==='whatsapp')location.href='whatsapp://send?text='+encodeURIComponent(ch.href);else location.assign(ch.href);return}
+vm.onclick=async e=>{if(e.target===vm)return closeV();const ch=e.target.closest('[data-ch]');if(ch){e.preventDefault();const payload=JSON.stringify({ch:ch.dataset.ch}),body=new Blob([payload],{type:'application/json'});if(!navigator.sendBeacon('/api/open',body))fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:payload,credentials:'same-origin',keepalive:true}).catch(()=>{});if(ch.dataset.platform==='whatsapp')location.href=waChannelUrl(ch.href);else location.assign(ch.href);return}
 const a=e.target.dataset.a;if(!a)return;err='';
 try{if(a==='close')closeV();else if(a==='to2')vr();
 else if(a==='share'){const r=await api('share/start',{});msg=r.message;pend=1;pendAt=Date.now();vr();location.href='whatsapp://send?text='+encodeURIComponent(msg)}
@@ -194,6 +196,6 @@ $('#cwa').href=cfg.wa;$('#ctg').href=cfg.tg;$('#ftg').href=cfg.tg;$('#fwa').href
 if(!window.ZXP&&cfg.maxim){const m=$('#maxim');m.onload=()=>{m.hidden=false;$('#sil').setAttribute('display','none')};m.src='/api/brand/maxim'}if(window.ZX&&cfg.custom&&cfg.custom.length)ZX.setCustom(cfg.custom);if(window.ZX){$('#nphones').textContent=ZX.LIST.length.toLocaleString('en-US');$('#nbrands').textContent=ZX.BRANDS.length}
 if(cfg.fx){if(cfg.fx.spot===false){window.__nospot=1;const s=$('#spot');if(s)s.remove()}if(cfg.fx.art===false)window.__noart=1}
 {const nb=$('#notice'),n=(cfg.notices||[])[0];if(n&&sessionStorage.getItem('zx_n')!==n.id){nb.hidden=false;nb.innerHTML='<span>'+esc(n.text)+'</span>'+(n.link?'<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Open</a>':'')+'<button type="button" aria-label="Dismiss">×</button>';nb.querySelector('button').onclick=()=>{nb.hidden=true;try{sessionStorage.setItem('zx_n',n.id)}catch{}}}}
-$$('.need-n').forEach(n=>n.textContent=cfg.need);$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();go(1);await refresh();
+$('#nps').textContent=Object.keys(cfg.styles).length;drawStyles();go(1);await refresh();
 const d=await detect();drawDetect(d)})();
 })();
