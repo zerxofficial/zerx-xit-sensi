@@ -182,7 +182,7 @@ $('#vbody').innerHTML=h;const c=$('#vc');if(c)c.focus()}
 vm.onclick=async e=>{if(e.target===vm)return closeV();const ch=e.target.closest('[data-ch]');if(ch){try{st=await api('open',{ch:ch.dataset.ch});vr()}catch(x){toast(x.message)}return}
 const a=e.target.dataset.a;if(!a)return;err='';
 try{if(a==='close')closeV();else if(a==='to2')vr();
-else if(a==='share'){const r=await api('share/start',{});msg=r.message;pend=1;pendAt=Date.now();vr();location.href='whatsapp://send?text='+encodeURIComponent(msg)}
+else if(a==='share'){const r=await api('share/start',{});msg=r.message;pend=1;pendAt=Date.now();vr();location.href='https://api.whatsapp.com/send?text='+encodeURIComponent(msg)}
 else if(a==='ver'){try{st=await api('verify',{code:$('#vc').value});closeV();doGenerate()}catch(x){err=x.message;if(x.status===423)st.locked=true;vr()}}}catch(x){err=x.message;vr()}};
 vm.onkeydown=e=>{if(e.key==='Escape')closeV();if(e.key==='Enter'&&e.target.id==='vc')vm.querySelector('[data-a=ver]').click()};
 async function confirmShare(){if(!pend||vm.hidden)return;if(Date.now()-pendAt<3000){err='Come back after you finish sharing';vr();return}pend=0;try{st=await api('share/confirm',{});err=''}catch(x){err=x.data&&x.data.wait?'Wait '+x.data.wait+'s before the next share':x.message}vr()}
