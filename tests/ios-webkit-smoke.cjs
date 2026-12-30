@@ -82,6 +82,74 @@ async function waitForSite(request) {
       throw new Error(`Admin page has horizontal overflow: ${JSON.stringify(adminWidth)}`);
     }
 
+    // Exercise the real admin Add Channel click path with an isolated mocked admin API.
+    const adminFlow = await context.newPage();
+    adminFlow.on('pageerror', error => errors.push(`Admin Add Channel flow: ${error.message}`));
+    let addRequests = 0;
+    let storedChannels = [
+      { id: 'wa', platform: 'whatsapp', label: 'WhatsApp Channel', url: 'https://whatsapp.com/channel/example' },
+      { id: 'tg', platform: 'telegram', label: 'Telegram Channel', url: 'https://t.me/example' }
+    ];
+    const settings = {
+      title: 'ZERX XIT', wa: storedChannels[0].url, tg: storedChannels[1].url,
+      yt: 'https://youtube.com/@example', shareUrl: '', adText: 'Smoke test',
+      code: 'ZERX FOR 2027', need: 5, gens: 1, gapMs: 10000, maintenance: false,
+      ai: { enabled: false, model: 'gemini-3.5-flash-lite' }, notices: [],
+      fx: { spot: true, art: true }
+    };
+    const stats = {
+      sessions: 0, shares: 0, verified: 0, badCodes: 0, generations: 0,
+      refVisits: 0, dl: { app: 0, drag: 0 }, devices: {},
+      ai: { ok: 0, fail: 0 }, hourly: {}, styles: {}, refs: {}
+    };
+    const adminData = () => ({
+      settings: { ...settings, channels: storedChannels.map(ch => ({ ...ch })) },
+      stats, files: {}, brand: [], log: [], user: 'smoke', catalog: 100,
+      devices: [], notices: [], locks: [], refs: [], gens: [],
+      ai: { enabled: false, model: settings.ai.model, hasKey: false, masked: '', source: 'admin', encrypted: false }
+    });
+    await adminFlow.route('**/api/admin/**', async route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith('/status')) {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ setup: false, authed: true, csrf: 'smoke-csrf', needsToken: false }) });
+      }
+      if (path.endsWith('/data')) {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(adminData()) });
+      }
+      if (path.endsWith('/live')) {
+        const now = Date.now(), hour = Math.floor(now / 3600000);
+        const series = Array.from({ length: 24 }, (_, i) => [hour - 23 + i, 0, 0, 0, 0]);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ now, online: 0, series, gens: [], log: [], stats }) });
+      }
+      if (path.endsWith('/channel-add') && request.method() === 'POST') {
+        addRequests++;
+        const body = request.postDataJSON();
+        storedChannels = storedChannels.concat(body.channel);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, settings: { ...settings, channels: storedChannels } }) });
+      }
+      return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Unexpected admin smoke-test route: ' + path }) });
+    });
+    await adminFlow.goto(base + '/admin', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await adminFlow.locator('#mb').click();
+    await adminFlow.locator('#sb [data-go="ver"]').waitFor({ state: 'visible', timeout: 15000 });
+    await adminFlow.locator('#sb [data-go="ver"]').click();
+    await adminFlow.locator('#chlabel').fill('Smoke Test Channel');
+    await adminFlow.locator('#churl').fill('https://t.me/zerx_smoke_test');
+    await adminFlow.locator('button[data-a="chadd"]').click();
+    await adminFlow.locator('#toast').filter({ hasText: 'Channel added and published.' }).waitFor({ state: 'visible', timeout: 10000 });
+    if (addRequests !== 1) throw new Error(`Add Channel made ${addRequests} API requests instead of exactly one`);
+    if (storedChannels.length !== 3 || !storedChannels.some(ch => ch.label === 'Smoke Test Channel' && ch.platform === 'whatsapp' && ch.url === 'https://t.me/zerx_smoke_test')) {
+      throw new Error('Add Channel did not persist the submitted channel through the API');
+    }
+    if (errors.some(message => message.includes('Admin Add Channel flow'))) throw new Error('Admin Add Channel flow raised a JavaScript error');
+    await adminFlow.reload({ waitUntil: 'domcontentloaded' });
+    await adminFlow.locator('#mb').click();
+    await adminFlow.locator('#sb [data-go="ver"]').click();
+    await adminFlow.locator('#channelList').getByText('Smoke Test Channel').waitFor({ state: 'visible', timeout: 10000 });
+    await adminFlow.close();
+    console.log('PASS: admin Add Channel click, success notification, and reload persistence');
+
     const chrome = await chromium.launch();
     const desktopContext = await chrome.newContext({
       viewport: { width: 1440, height: 900 },
