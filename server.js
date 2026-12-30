@@ -1,7 +1,7 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),os=require('os'),ZX=require('./public/js/engine.js');
 const {Pool}=require('pg');
-const {syncChannelProgress}=require('./verification-state.js');
+const {syncChannelProgress,resetChannelOpens}=require('./verification-state.js');
 const {S3Client,PutObjectCommand,GetObjectCommand,DeleteObjectCommand}=require('@aws-sdk/client-s3');
 const PORT=+process.env.PORT||3000,DATA=process.env.DATA_DIR||path.join(os.tmpdir(),'zerx-xit'),UP=path.join(DATA,'uploads'),PUB=path.join(__dirname,'public');
 const TRUST=process.env.TRUST_PROXY==='1',SETUP_TOKEN=process.env.SETUP_TOKEN||'',MAXUP=(+process.env.MAX_UPLOAD_MB||150)*1048576;
@@ -346,6 +346,7 @@ if(p.startsWith('download/')&&G){const f=db.files[p.slice(9)];if(!s.gen)throw fa
 if(G)throw fail(404,'Not found');
 const b=await jbody(req);
 if(S.maintenance)throw fail(503,'The site is in maintenance mode');
+if(p==='channel-progress/reset'){resetChannelOpens(s);save();return send(res,200,state(req,s))}
 if(p==='open'){if(!S.channels.some(ch=>ch.id===b.ch))throw fail(400,'Unknown channel');s.o[b.ch]=Date.now();save();return send(res,200,state(req,s))}
 if(p==='share/start'){if(!S.channels.length||!S.channels.every(ch=>s.o[ch.id]))throw fail(400,'Join all required channels first');if(s.sh>=S.need)throw fail(400,'Sharing is complete');if(!rl('sh:'+ih,60,36e5))throw fail(429,'Too many share attempts');s.pend=Date.now();save();return send(res,200,{message:msgOf(req,s)})}
 if(p==='share/confirm'){const n=Date.now();if(!s.pend)throw fail(400,'Start a share first');const dt=n-s.pend;if(dt<3000)throw fail(400,'Share not completed');s.pend=0;if(n-s.last<S.gapMs)throw fail(429,'Wait a few seconds between shares',{wait:Math.ceil((S.gapMs-(n-s.last))/1000)});
