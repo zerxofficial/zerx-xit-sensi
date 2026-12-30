@@ -1,21 +1,15 @@
 <div align="center">
 
-<img src="assets/zerx-xit-banner.svg" alt="ZERX XIT — Device-aware sensitivity profiles" width="100%">
-
-<br>
-
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-42E8C2?style=for-the-badge&logo=nodedotjs&logoColor=08111C)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-3C91FF?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Render](https://img.shields.io/badge/Deployment-Render-A78BFA?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
-[![Status](https://img.shields.io/badge/Project-Private%20Use-F5B942?style=for-the-badge)](#)
-
-[![Open Live Website](https://img.shields.io/badge/OPEN%20LIVE%20WEBSITE-42E8C2?style=for-the-badge&logo=googlechrome&logoColor=08111C)](https://zerx-xit-sensi.onrender.com)
+# ZERX XIT
 
 **A device-aware Free Fire sensitivity profile generator.**
 
 Tune your setup with device-specific starting points, practical controls, and a streamlined generation workflow.
 
-**Live application:** [zerx-xit-sensi.onrender.com](https://zerx-xit-sensi.onrender.com) · **Source code:** [GitHub repository](https://github.com/zerxofficial/zerx-xit-sensi)
+[![Live Preview](https://img.shields.io/badge/LIVE%20PREVIEW-OPEN-42E8C2?style=for-the-badge&logo=googlechrome&logoColor=08111C)](https://zerx-xit-sensi.onrender.com)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-42E8C2?style=for-the-badge&logo=nodedotjs&logoColor=08111C)](https://nodejs.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-3C91FF?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Render](https://img.shields.io/badge/Hosted%20on-Render-A78BFA?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
 
 [Overview](#-overview) · [Features](#-features) · [Stack](#-technology-stack) · [Setup](#-getting-started) · [Configuration](#-configuration) · [Structure](#-project-structure)
 
@@ -67,7 +61,6 @@ The project is designed around a simple idea: give players a useful sensitivity 
 zerx-xit-sensi/
 ├── .github/
 │   └── workflows/       # CI, browser smoke tests, uptime workflow
-├── assets/              # Repository artwork and visual assets
 ├── public/
 │   ├── admin/            # Administration interface
 │   ├── css/              # Application stylesheets
@@ -185,7 +178,7 @@ Use persistent PostgreSQL and object storage for production data. A local tempor
 
 ## ◈ Visual identity
 
-The repository artwork uses a dark technical palette with a restrained cyan-to-blue accent.
+The project documentation uses a dark technical palette with restrained cyan, blue, violet, and amber accents.
 
 | Token | Colour | Hex |
 |:--|:--:|:--|
@@ -196,7 +189,7 @@ The repository artwork uses a dark technical palette with a restrained cyan-to-b
 | **Soft violet** | ![Soft violet](https://img.shields.io/badge/-%20-A78BFA?style=flat-square) | `#A78BFA` |
 | **Warm amber** | ![Warm amber](https://img.shields.io/badge/-%20-F5B942?style=flat-square) | `#F5B942` |
 
-The palette is intended for project documentation and artwork. GitHub controls the actual page background, typography, and standard Markdown table styling; custom CSS is not applied to repository pages.
+The palette is intended for project documentation and interface identity. GitHub controls the actual page background, typography, and standard Markdown table styling; custom CSS is not applied to repository pages.
 
 ## ◈ Security and maintenance
 
