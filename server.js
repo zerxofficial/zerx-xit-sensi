@@ -1,6 +1,7 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),os=require('os'),ZX=require('./public/js/engine.js');
 const {Pool}=require('pg');
+const {syncChannelProgress}=require('./verification-state.js');
 const {S3Client,PutObjectCommand,GetObjectCommand,DeleteObjectCommand}=require('@aws-sdk/client-s3');
 const PORT=+process.env.PORT||3000,DATA=process.env.DATA_DIR||path.join(os.tmpdir(),'zerx-xit'),UP=path.join(DATA,'uploads'),PUB=path.join(__dirname,'public');
 const TRUST=process.env.TRUST_PROXY==='1',SETUP_TOKEN=process.env.SETUP_TOKEN||'',MAXUP=(+process.env.MAX_UPLOAD_MB||150)*1048576;
@@ -316,6 +317,7 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  throw fail(404,'Not found')}
 if(p.startsWith('brand/')&&G){const k=p.slice(6),c=db.brand[k];if(c&&c.storageKey){try{const o=await getObject(c.storageKey);res.writeHead(200,{'Content-Type':c.mime,'Cache-Control':'public, max-age=300'});return o.Body.pipe(res)}catch(e){throw fail(404,'No image')}}const d=path.join(PUB,'img'),hit=(k==='logo'?['logo.jpg']:k==='maxim'?['maxim.png','maxim.jpg','maxim.webp']:[]).find(x=>fs.existsSync(path.join(d,x)));if(!hit)throw fail(404,'No image');const fp=path.join(d,hit),mime=hit.endsWith('.png')?'image/png':hit.endsWith('.webp')?'image/webp':'image/jpeg';res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=300'});return fs.createReadStream(fp).pipe(res)}
 const s=sessOf(req,res);
+syncChannelProgress(s,S.channels);
 if(p==='config'&&G)return send(res,200,{title:S.title,channels:S.channels,maxim:!!db.brand.maxim||['maxim.png','maxim.jpg','maxim.webp'].some(x=>fs.existsSync(path.join(PUB,'img',x))),devices:ZX.LIST.length,wa:S.wa,tg:S.tg,yt:S.yt,need:S.need,maintenance:S.maintenance,brands:ZX.BRANDS,custom:customList(),notices:S.notices.filter(n=>n.on).slice(0,3).map(n=>({id:n.id,text:n.text,link:n.link||''})),fx:S.fx,styles:Object.fromEntries(Object.entries(ZX.PS).map(([k,v])=>[k,{n:v.n,d:v.d}]))});
 if(p==='state'&&G)return send(res,200,state(req,s));
 if(p==='devices'&&G)return send(res,200,ZX.search(u.searchParams.get('q'),str(u.searchParams.get('brand')||'',20)));
