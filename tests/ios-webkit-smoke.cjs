@@ -129,6 +129,7 @@ async function waitForSite(request) {
       return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Unexpected admin smoke-test route: ' + path }) });
     });
     await adminFlow.goto(base + '/admin', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await adminFlow.locator('#mb').click();
     await adminFlow.locator('#sb [data-go="ver"]').waitFor({ state: 'visible', timeout: 15000 });
     await adminFlow.locator('#sb [data-go="ver"]').click();
     await adminFlow.locator('#chlabel').fill('Smoke Test Channel');
@@ -139,6 +140,7 @@ async function waitForSite(request) {
       throw new Error('Add Channel did not persist the new channel in the admin flow');
     }
     await adminFlow.reload({ waitUntil: 'domcontentloaded' });
+    await adminFlow.locator('#mb').click();
     await adminFlow.locator('#sb [data-go="ver"]').click();
     await adminFlow.locator('#channelList').getByText('Smoke Test Channel').waitFor({ state: 'visible', timeout: 10000 });
     await adminFlow.close();
