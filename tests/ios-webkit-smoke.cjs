@@ -85,6 +85,7 @@ async function waitForSite(request) {
     // Exercise the real admin Add Channel click path with an isolated mocked admin API.
     const adminFlow = await context.newPage();
     adminFlow.on('pageerror', error => errors.push(`Admin Add Channel flow: ${error.message}`));
+    let addRequests = 0;
     let storedChannels = [
       { id: 'wa', platform: 'whatsapp', label: 'WhatsApp Channel', url: 'https://whatsapp.com/channel/example' },
       { id: 'tg', platform: 'telegram', label: 'Telegram Channel', url: 'https://t.me/example' }
@@ -122,6 +123,7 @@ async function waitForSite(request) {
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ now, online: 0, series, gens: [], log: [], stats }) });
       }
       if (path.endsWith('/channel-add') && request.method() === 'POST') {
+        addRequests++;
         const body = request.postDataJSON();
         storedChannels = storedChannels.concat(body.channel);
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, settings: { ...settings, channels: storedChannels } }) });
@@ -136,9 +138,11 @@ async function waitForSite(request) {
     await adminFlow.locator('#churl').fill('https://t.me/zerx_smoke_test');
     await adminFlow.locator('button[data-a="chadd"]').click();
     await adminFlow.locator('#toast').filter({ hasText: 'Channel added and published.' }).waitFor({ state: 'visible', timeout: 10000 });
-    if (storedChannels.length !== 3 || !storedChannels.some(ch => ch.label === 'Smoke Test Channel')) {
-      throw new Error('Add Channel did not persist the new channel in the admin flow');
+    if (addRequests !== 1) throw new Error(`Add Channel made ${addRequests} API requests instead of exactly one`);
+    if (storedChannels.length !== 3 || !storedChannels.some(ch => ch.label === 'Smoke Test Channel' && ch.platform === 'whatsapp' && ch.url === 'https://t.me/zerx_smoke_test')) {
+      throw new Error('Add Channel did not persist the submitted channel through the API');
     }
+    if (errors.some(message => message.includes('Admin Add Channel flow'))) throw new Error('Admin Add Channel flow raised a JavaScript error');
     await adminFlow.reload({ waitUntil: 'domcontentloaded' });
     await adminFlow.locator('#mb').click();
     await adminFlow.locator('#sb [data-go="ver"]').click();
