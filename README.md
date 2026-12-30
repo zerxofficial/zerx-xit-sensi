@@ -9,9 +9,13 @@
 [![Render](https://img.shields.io/badge/Deployment-Render-A78BFA?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
 [![Status](https://img.shields.io/badge/Project-Private%20Use-F5B942?style=for-the-badge)](#)
 
+[![Open Live Website](https://img.shields.io/badge/OPEN%20LIVE%20WEBSITE-42E8C2?style=for-the-badge&logo=googlechrome&logoColor=08111C)](https://zerx-xit-sensi.onrender.com)
+
 **A device-aware Free Fire sensitivity profile generator.**
 
 Tune your setup with device-specific starting points, practical controls, and a streamlined generation workflow.
+
+**Live application:** [zerx-xit-sensi.onrender.com](https://zerx-xit-sensi.onrender.com) · **Source code:** [GitHub repository](https://github.com/zerxofficial/zerx-xit-sensi)
 
 [Overview](#-overview) · [Features](#-features) · [Stack](#-technology-stack) · [Setup](#-getting-started) · [Configuration](#-configuration) · [Structure](#-project-structure)
 
