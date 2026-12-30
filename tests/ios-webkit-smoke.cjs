@@ -1,6 +1,22 @@
 const { chromium, webkit } = require('playwright');
 
 const base = (process.env.BASE_URL || 'https://zerx-xit-sensi.onrender.com').replace(/\/$/, '');
+const fs = require('node:fs');
+const path = require('node:path');
+const appSource = fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8');
+if (!appSource.includes('href="${esc(ch.url)}"')) {
+  throw new Error('Join Channel links are not rendered as same-tab links');
+}
+if (appSource.includes('href="${esc(ch.url)}" target="_blank"')) {
+  throw new Error('Join Channel links must not open a new tab');
+}
+if (!appSource.includes("location.href='https://wa.me/?text='+encodeURIComponent(msg)")) {
+  throw new Error('WhatsApp share must use the HTTPS universal share link');
+}
+if (appSource.includes("location.href='whatsapp://send?text='+encodeURIComponent(msg)")) {
+  throw new Error('Legacy whatsapp:// share redirect is still present');
+}
+
 
 async function waitForSite(request) {
   let lastError;
