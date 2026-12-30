@@ -4,140 +4,68 @@
 
 **A device-aware Free Fire sensitivity profile generator.**
 
-Build a practical starting profile for your device, refine your settings, and manage the experience from one streamlined web application.
+Tune your setup with device-specific starting points, practical controls, and a streamlined generation workflow.
 
-[![Live application](https://img.shields.io/badge/OPEN%20LIVE%20APP-42E0B5?style=for-the-badge&logo=googlechrome&logoColor=08111C)](https://zerx-xit-sensi.onrender.com)
-[![CI](https://img.shields.io/github/actions/workflow/status/zerxofficial/zerx-xit-sensi/ci.yml?branch=main&style=for-the-badge&label=checks)](https://github.com/zerxofficial/zerx-xit-sensi/actions/workflows/ci.yml)
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-5278FF?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-POWERED-315B9A?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Live Preview](https://img.shields.io/badge/LIVE%20PREVIEW-OPEN-42E8C2?style=for-the-badge&logo=googlechrome&logoColor=08111C)](https://zerx-xit-sensi.onrender.com)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-42E8C2?style=for-the-badge&logo=nodedotjs&logoColor=08111C)](https://nodejs.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-3C91FF?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Render](https://img.shields.io/badge/Hosted%20on-Render-A78BFA?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
 
-[Live app](https://zerx-xit-sensi.onrender.com) · [Repository](https://github.com/zerxofficial/zerx-xit-sensi) · [Issues](https://github.com/zerxofficial/zerx-xit-sensi/issues) · [Actions](https://github.com/zerxofficial/zerx-xit-sensi/actions)
+[Overview](#-overview) · [Features](#-features) · [Stack](#-technology-stack) · [Setup](#-getting-started) · [Configuration](#-configuration) · [Structure](#-project-structure)
 
 </div>
 
 ---
 
-## Overview
+## ◈ Overview
 
-ZERX XIT brings a browser-based sensitivity generator, a Node.js API, PostgreSQL-backed application state, and an administration dashboard into one project.
+ZERX XIT combines a browser-based sensitivity generator with a Node.js API, PostgreSQL-backed application state, and an administration dashboard.
 
-Choose a device, generate a device-aware starting profile, and adjust it through practice. Sensitivity values are recommendations to test—not guaranteed results. Device behaviour, game settings, and personal play style all matter.
+The project is designed around a simple idea: give players a useful sensitivity starting point based on their device, then let them refine it through practice.
 
-## What’s included
+> Sensitivity values are starting points, not guaranteed outcomes. Results vary by device, game settings, and individual play style.
 
-| Area | Capabilities |
+## ◈ Features
+
+| Module | What it does |
 |:--|:--|
-| **Device catalogue** | Browse supported device brands and models. |
-| **Sensitivity generator** | Generate device-aware starting values and fine-tune a profile. |
-| **Optional AI assistance** | Server-side Gemini integration, configured through Admin. |
-| **Verification** | Configurable channel steps, share progress, and generation unlock. |
-| **Community channels** | Manage WhatsApp, Telegram, and other HTTPS channel destinations. |
-| **Administration** | Manage devices, analytics, announcements, files, branding, and settings. |
-| **File delivery** | Publish APK and other downloads through S3-compatible storage. |
-| **Persistent data** | Store application state in PostgreSQL. |
+| **Device catalogue** | Find devices and models from the built-in catalogue. |
+| **Sensitivity profiles** | Generate device-aware starting values and fine-tune them. |
+| **AI assistance** | Optional server-side Gemini integration, managed through Admin. |
+| **Channel management** | Configure WhatsApp, Telegram, and other HTTPS join channels. |
+| **Verification flow** | Channel-open tracking, share progress, and generation unlock. |
+| **Admin dashboard** | Manage devices, analytics, announcements, files, branding, and settings. |
+| **File delivery** | Publish APK and drag-file downloads through S3-compatible storage. |
+| **Persistent state** | Store application state in PostgreSQL. |
 
-## Live application
+## ◈ Technology stack
 
 <div align="center">
 
-### [ZERX XIT — Open the live application](https://zerx-xit-sensi.onrender.com)
-
-The live link opens the deployed application. GitHub displays this README as documentation; it cannot embed the interactive website directly inside the page.
+| Layer | Technology |
+|:--|:--|
+| Runtime | Node.js 18+ |
+| Backend | Node.js HTTP server |
+| Frontend | HTML · CSS · Vanilla JavaScript |
+| Database | PostgreSQL |
+| Object storage | S3-compatible storage |
+| Optional AI | Google Gemini |
+| Hosting | Render-compatible Node.js service |
+| Automation | GitHub Actions |
 
 </div>
 
-## Technology
-
-| Layer | Implementation |
-|:--|:--|
-| Runtime | Node.js 18+ |
-| Server | Node.js HTTP server |
-| Client | HTML, CSS, and vanilla JavaScript |
-| Database | PostgreSQL |
-| File storage | S3-compatible object storage |
-| Optional AI | Google Gemini |
-| Hosting | Render |
-| Quality checks | GitHub Actions |
-
-## Quick start
-
-### Requirements
-
-- Node.js 18 or newer
-- npm
-- PostgreSQL
-- An S3-compatible bucket and credentials for file-storage features
-
-### Run locally
-
-```bash
-git clone https://github.com/zerxofficial/zerx-xit-sensi.git
-cd zerx-xit-sensi
-npm install
-```
-
-Create your local environment file from the template:
-
-```bash
-cp .env.example .env
-```
-
-Add the required configuration, then start the server:
-
-```bash
-npm start
-```
-
-Open [http://localhost:3000](http://localhost:3000). The administration interface is available at `/admin`.
-
-For a fresh deployment, configure `SETUP_TOKEN` before exposing the service and use the protected first-admin setup flow.
-
-## Configuration
-
-Configure secrets in your local environment or hosting provider. **Do not commit real credentials.**
-
-| Variable | Requirement | Purpose |
-|:--|:--:|:--|
-| `DATABASE_URL` | Required | PostgreSQL connection string. |
-| `AWS_ACCESS_KEY_ID` | Required | Object-storage access key. |
-| `AWS_SECRET_ACCESS_KEY` | Required | Object-storage secret. |
-| `AWS_ENDPOINT_URL_S3` | Required | S3-compatible endpoint. |
-| `AWS_REGION` | Required | Storage region. |
-| `S3_BUCKET` | Required | Bucket used for published uploads. |
-| `SETUP_TOKEN` | Recommended | Protects initial administrator setup. |
-| `TRUST_PROXY` | Conditional | Set to `1` only behind a trusted reverse proxy. |
-| `PORT` | Optional | HTTP port; defaults to `3000`. |
-| `DATA_DIR` | Optional | Local temporary-data directory. |
-| `MAX_UPLOAD_MB` | Optional | Upload limit; defaults to `150`. |
-| `GEMINI_API_KEY` | Optional | Server-side Gemini API key. |
-| `SECRET_KEY` | Optional | Encryption key for a Gemini key saved in Admin. |
-
-See [`.env.example`](.env.example) for the full environment template.
-
-## Verification flow
-
-The configured user journey is:
-
-1. Open each required channel destination.
-2. Complete the configured WhatsApp share steps.
-3. Enter the verification code published by the site administrator.
-4. Generate a sensitivity profile and access available downloads.
-
-Channel destinations and labels are managed in **Admin → Verification**. The application can record channel-open events and share returns; it cannot independently prove that someone joined a channel or that a message was delivered.
-
-On Android, WhatsApp and Telegram links use platform-aware handoff handling. Other platforms use their regular web destinations.
-
-## Project structure
+## ◈ Project structure
 
 ```text
 zerx-xit-sensi/
 ├── .github/
-│   └── workflows/       # CI and repository automation
+│   └── workflows/       # CI, browser smoke tests, uptime workflow
 ├── public/
 │   ├── admin/            # Administration interface
 │   ├── css/              # Application stylesheets
 │   ├── img/              # Application images
-│   └── js/               # Browser app and sensitivity engine
+│   └── js/               # Browser application and sensitivity engine
 ├── tests/                # Automated tests
 ├── server.js             # HTTP server and API routes
 ├── verification-state.js # Verification state helpers
@@ -148,15 +76,83 @@ zerx-xit-sensi/
 └── README.md
 ```
 
-## Development checks
+## ◈ Getting started
 
-Run the automated test suite:
+### Requirements
+
+- Node.js 18 or newer
+- npm
+- PostgreSQL database
+- S3-compatible object-storage bucket and credentials
+
+### Install and run
+
+```bash
+git clone https://github.com/zerxofficial/zerx-xit-sensi.git
+cd zerx-xit-sensi
+npm install
+```
+
+Create a local `.env` file using the template:
+
+```bash
+cp .env.example .env
+```
+
+Fill in the required values, then start the server:
+
+```bash
+npm start
+```
+
+Open [http://localhost:3000](http://localhost:3000). The administration interface is served at `/admin`.
+
+For a fresh deployment, configure `SETUP_TOKEN` before exposing the service and use the protected first-admin setup flow.
+
+## ◈ Configuration
+
+Set secrets in your local environment or hosting provider. **Never commit real credentials.**
+
+| Variable | Requirement | Description |
+|:--|:--:|:--|
+| `DATABASE_URL` | Required | PostgreSQL connection string. |
+| `AWS_ACCESS_KEY_ID` | Required | Object-storage access key. |
+| `AWS_SECRET_ACCESS_KEY` | Required | Object-storage secret. |
+| `AWS_ENDPOINT_URL_S3` | Required | S3-compatible endpoint URL. |
+| `AWS_REGION` | Required | Storage region. |
+| `S3_BUCKET` | Required | Bucket for published uploads. |
+| `SETUP_TOKEN` | Recommended | Protects initial administrator setup. |
+| `TRUST_PROXY` | Conditional | Set to `1` only behind a trusted reverse proxy. |
+| `PORT` | Optional | HTTP port; defaults to `3000`. |
+| `DATA_DIR` | Optional | Local temporary-data directory. |
+| `MAX_UPLOAD_MB` | Optional | Upload limit in MB; defaults to `150`. |
+| `GEMINI_API_KEY` | Optional | Server-side Gemini API key. |
+| `SECRET_KEY` | Optional | Encryption key for a Gemini key saved in Admin. |
+
+See [`.env.example`](.env.example) for the complete template.
+
+## ◈ Verification flow
+
+The current user flow is:
+
+1. Open each configured join channel.
+2. Complete the configured WhatsApp share steps.
+3. Enter the verification code published by the site administrator.
+4. Generate a sensitivity profile and access any published downloads.
+
+Channel URLs and labels are configured in **Admin → Verification**. The application records channel-open events and share returns; it cannot independently confirm that a user joined a channel or that a message was delivered.
+
+On Android, WhatsApp and Telegram links use platform-specific handoff handling. Other platforms use their regular web destinations.
+
+## ◈ Development and quality checks
+
+Run the project's automated tests:
 
 ```bash
 npm test
 ```
 
-Check the main JavaScript files for syntax errors:
+Check key JavaScript files for syntax errors:
 
 ```bash
 node --check server.js
@@ -166,53 +162,54 @@ node --check public/js/engine.js
 node --check public/admin/admin.js
 ```
 
-The [GitHub Actions](https://github.com/zerxofficial/zerx-xit-sensi/actions) page shows the results of repository workflows. Check the latest run after pushing changes.
+GitHub Actions contains the repository's automated checks. Review workflow results on the **Actions** tab after pushes and pull requests.
 
-## Deployment
+## ◈ Deployment
 
-ZERX XIT runs as a Node.js web service.
+ZERX XIT is designed to run as a Node.js web service.
 
-1. Connect the repository and select the `main` branch.
-2. Configure PostgreSQL and S3-compatible storage.
-3. Set `SETUP_TOKEN` before the first administrator setup.
-4. Use `npm start` as the start command.
-5. Review the build and runtime logs, then verify the deployed application.
+1. Connect the repository's `main` branch to the hosting service.
+2. Configure the required PostgreSQL and object-storage environment variables.
+3. Configure `SETUP_TOKEN` before first-admin setup.
+4. Deploy using `npm start`.
+5. Review build and runtime logs, then verify the deployed service.
 
-Use PostgreSQL and object storage for durable production data. Do not rely on a local temporary directory as permanent storage.
+Use persistent PostgreSQL and object storage for production data. A local temporary directory should not be treated as durable production storage.
 
-## Design system
+## ◈ Visual identity
 
-The documentation identity uses a restrained **midnight / cobalt / mint** palette. The colours below describe the project's documentation direction; GitHub controls the actual README page background, typography, and Markdown component styling.
+The project documentation uses a dark technical palette with restrained cyan, blue, violet, and amber accents.
 
-| Token | Hex | Role |
-|:--|:--|:--|
-| **Obsidian** | `#090E1A` | Primary dark foundation |
-| **Carbon** | `#111B2D` | Secondary dark surface |
-| **Cobalt** | `#5278FF` | Primary action and links |
-| **Mint** | `#42E0B5` | Live status and key highlights |
-| **Ice** | `#DCE7F7` | High-contrast text |
-| **Amber** | `#FFBE55` | Caution and secondary emphasis |
+| Token | Colour | Hex |
+|:--|:--:|:--|
+| **Midnight** | ![Midnight](https://img.shields.io/badge/-%20-080D18?style=flat-square) | `#080D18` |
+| **Deep navy** | ![Deep navy](https://img.shields.io/badge/-%20-101C32?style=flat-square) | `#101C32` |
+| **Signal cyan** | ![Signal cyan](https://img.shields.io/badge/-%20-42E8C2?style=flat-square) | `#42E8C2` |
+| **Electric blue** | ![Electric blue](https://img.shields.io/badge/-%20-3C91FF?style=flat-square) | `#3C91FF` |
+| **Soft violet** | ![Soft violet](https://img.shields.io/badge/-%20-A78BFA?style=flat-square) | `#A78BFA` |
+| **Warm amber** | ![Warm amber](https://img.shields.io/badge/-%20-F5B942?style=flat-square) | `#F5B942` |
 
-## Security and maintenance
+The palette is intended for project documentation and interface identity. GitHub controls the actual page background, typography, and standard Markdown table styling; custom CSS is not applied to repository pages.
+
+## ◈ Security and maintenance
 
 - Keep API keys, database URLs, tokens, and credentials out of source control.
 - Use HTTPS in production.
-- Enable trusted-proxy handling only when the hosting environment is configured for it.
+- Only enable trusted-proxy handling when the deployment environment is configured for it.
 - Keep dependencies updated and review security advisories.
 - Back up PostgreSQL and object-storage data.
-- Publish only files and artwork you are authorised to distribute.
+- Only publish files and artwork you are authorised to distribute.
 
-## License
+## ◈ License
 
-No open-source license is currently declared. Until a license is added, the source remains subject to the project owner's rights and is not granted an open-source reuse license.
+No open-source license is currently declared. Unless a license is added, the source remains subject to the project owner's rights and is not granted an open-source reuse license.
 
 ---
 
 <div align="center">
 
-**ZERX XIT**  
-*Built for control. Tuned to your device.*
+**ZERX XIT** · Built for control, tuned for your device.
 
-[Open the live application](https://zerx-xit-sensi.onrender.com) · [View source on GitHub](https://github.com/zerxofficial/zerx-xit-sensi)
+<sub>Repository documentation · Maintained on the default branch</sub>
 
 </div>
