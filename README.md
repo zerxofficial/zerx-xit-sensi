@@ -185,12 +185,12 @@ The repository artwork uses a dark technical palette with a restrained cyan-to-b
 
 | Token | Colour | Hex |
 |:--|:--:|:--|
-| **Midnight** | <span style="color:#080D18">■</span> | `#080D18` |
-| **Deep navy** | <span style="color:#101C32">■</span> | `#101C32` |
-| **Signal cyan** | <span style="color:#42E8C2">■</span> | `#42E8C2` |
-| **Electric blue** | <span style="color:#3C91FF">■</span> | `#3C91FF` |
-| **Soft violet** | <span style="color:#A78BFA">■</span> | `#A78BFA` |
-| **Warm amber** | <span style="color:#F5B942">■</span> | `#F5B942` |
+| **Midnight** | ![Midnight](https://img.shields.io/badge/-%20-080D18?style=flat-square) | `#080D18` |
+| **Deep navy** | ![Deep navy](https://img.shields.io/badge/-%20-101C32?style=flat-square) | `#101C32` |
+| **Signal cyan** | ![Signal cyan](https://img.shields.io/badge/-%20-42E8C2?style=flat-square) | `#42E8C2` |
+| **Electric blue** | ![Electric blue](https://img.shields.io/badge/-%20-3C91FF?style=flat-square) | `#3C91FF` |
+| **Soft violet** | ![Soft violet](https://img.shields.io/badge/-%20-A78BFA?style=flat-square) | `#A78BFA` |
+| **Warm amber** | ![Warm amber](https://img.shields.io/badge/-%20-F5B942?style=flat-square) | `#F5B942` |
 
 The palette is intended for project documentation and artwork. GitHub controls the actual page background, typography, and standard Markdown table styling; custom CSS is not applied to repository pages.
 
