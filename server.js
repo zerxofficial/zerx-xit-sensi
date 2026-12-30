@@ -290,6 +290,23 @@ if(p.startsWith('admin/')){const a=p.slice(6);
  if(a==='unlock'&&!G){const b=await jbody(req);const lv=db.locks[b.id];if(b.all){db.locks={}}else delete db.locks[b.id];for(const x of sess.values())if(b.all||(lv&&x.lock===lv))x.lock=0;log('device unlocked');save();return send(res,200,{ok:true})}
  if(a==='fx'&&!G){const b=await jbody(req);S.fx={spot:!!b.spot,art:!!b.art};save();return send(res,200,{ok:true,fx:S.fx})}
  if(a==='data'&&G)return send(res,200,{settings:S,stats:db.stats,files:db.files,brand:Object.keys(db.brand),log:db.log.slice(-15).reverse(),user:db.admin.user,catalog:ZX.LIST.length,devices:db.devices,notices:S.notices,locks:Object.entries(db.locks).filter(([k,v])=>v>Date.now()).map(([k,v])=>({id:k,until:v,tag:k.slice(0,6).toUpperCase()})),refs:Object.entries(db.stats.refs).sort((a,b)=>b[1]-a[1]).slice(0,10),gens:db.gens.slice().reverse(),ai:{enabled:!!(S.ai.enabled&&AIK()),model:S.ai.model,hasKey:!!AIK(),masked:mask(AIK()),source:process.env.GEMINI_API_KEY?'env':'admin',encrypted:!!SK}});
+ if(a==='channel-add'&&!G){
+  const b=await jbody(req),ch=b.channel||{},current=Array.isArray(S.channels)?S.channels:[];
+  if(current.length>=20)throw fail(400,'Channel limit reached (20)');
+  const id=str(ch.id,40),platform=str(ch.platform,12),label=str(ch.label,60),url=str(ch.url,200);
+  if(!/^[a-z0-9_-]{2,40}$/i.test(id)||current.some(x=>x&&x.id===id))throw fail(400,'Channel ID is invalid or already in use');
+  if(!['whatsapp','telegram','other'].includes(platform))throw fail(400,'Choose a valid channel type');
+  if(label.length<2)throw fail(400,'Channel names must be at least 2 characters');
+  if(!URLOK(url))throw fail(400,'Enter a valid https invite link');
+  const channels=current.concat({id,platform,label,url});
+  if(!channels.some(x=>x.platform==='whatsapp')||!channels.some(x=>x.platform==='telegram'))throw fail(400,'Keep at least one WhatsApp and one Telegram channel');
+  S.channels=channels;
+  S.wa=channels.find(x=>x.platform==='whatsapp').url;
+  S.tg=channels.find(x=>x.platform==='telegram').url;
+  log('channel added',platform+' '+label);
+  await save();
+  return send(res,200,{ok:true,settings:S});
+ }
  if(a==='settings'&&!G){const b=await jbody(req),n={};
   const channels=Array.isArray(b.channels)?b.channels:S.channels;
   if(!channels.length||channels.length>20)throw fail(400,'Add between 1 and 20 join channels');
