@@ -23,4 +23,9 @@ function syncChannelProgress(session, channels) {
   return true;
 }
 
-module.exports = { channelRevision, syncChannelProgress };
+function resetChannelOpens(session) {
+  session.o = {};
+  return session;
+}
+
+module.exports = { channelRevision, syncChannelProgress, resetChannelOpens };

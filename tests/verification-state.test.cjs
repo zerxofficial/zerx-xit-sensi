@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { syncChannelProgress } = require('../verification-state.js');
+const { syncChannelProgress, resetChannelOpens } = require('../verification-state.js');
 
 const base = [
   {id:'wa',platform:'whatsapp',label:'WhatsApp Channel',url:'https://example.com/wa'},
@@ -60,4 +60,16 @@ test('adding a channel invalidates old progress so the new channel is required',
   assert.deepEqual(s.o,{});
   assert.equal(s.sh,0);
   assert.equal(s.ok,false);
+});
+
+test('each generation attempt clears channel-open progress but keeps share and verification counters', () => {
+  const s=session();
+  resetChannelOpens(s);
+  assert.deepEqual(s.o,{});
+  assert.equal(s.sh,5);
+  assert.equal(s.last,789);
+  assert.equal(s.pend,987);
+  assert.equal(s.ok,true);
+  assert.equal(s.gens,2);
+  assert.equal(s.gen,1);
 });
