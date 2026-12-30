@@ -24,7 +24,7 @@
 <br><br>
 
 <a href="https://zerx-xit-sensi.onrender.com/">
-  <img src="https://image.thum.io/get/width/1280/crop/820/noanimate/https://zerx-xit-sensi.onrender.com/" alt="Live preview of zerx-xit-sensi.onrender.com" width="880">
+  <img src="https://image.thum.io/get/wait/15/width/1280/crop/820/noanimate/https://zerx-xit-sensi.onrender.com/?preview=20261230c" alt="Live preview of zerx-xit-sensi.onrender.com" width="880">
 </a>
 
 <sub>LIVE PREVIEW. This is a real, automatically refreshed capture of the website. Click it to open the site.</sub>
