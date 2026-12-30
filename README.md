@@ -15,7 +15,7 @@
 <a href="https://whatsapp.com/channel/0029Vb7lJZ12ER6kwDPt042K"><img src="https://img.shields.io/badge/WHATSAPP-JOIN%20NOW-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="WhatsApp channel"></a>
 
 <img src="https://img.shields.io/badge/NODE-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node 18+">
-<img src="https://img.shields.io/badge/POSTGRESQL-STATE-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+<img src="https://img.shields.io/badge/NEON-POSTGRESQL-00E599?style=flat-square&logo=neon&logoColor=111111" alt="Neon PostgreSQL database">
 <img src="https://img.shields.io/badge/S3-FILE%20STORAGE-F59E0B?style=flat-square&logo=amazons3&logoColor=white" alt="S3 storage">
 <img src="https://img.shields.io/badge/GEMINI-AI%20ENGINE-8E75B2?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini">
 <img src="https://img.shields.io/badge/DEPLOYED%20ON-RENDER-46E3B7?style=flat-square&logo=render&logoColor=black" alt="Render">
@@ -43,12 +43,27 @@
 |---|---|
 | **Device-aware engine** | About 1,600 phones across 39 brands. Search as you type, and unlisted phones are estimated from brand and model family. |
 | **Server-side generation** | The profile is calculated on the server. Verification and unlock state never live in the browser. |
+| **Neon PostgreSQL** | Persistent application state is stored in Neon Postgres, including settings, device data, statistics and verification state. |
 | **Gemini refinement** | Optional. Values are clamped to ±12 of the built-in baseline, and any failure falls back to the built-in result. |
 | **Verification gate** | Join channels, share the invite, enter the channel code. All steps are configurable in the admin panel. |
 | **Multi-channel manager** | WhatsApp, Telegram or any HTTPS destination. On Android, links open the app chooser and land on the channel. |
 | **Live admin dashboard** | Traffic, generations, shares, verified users, restricted devices and CSV export. |
 | **Files and downloads** | APK and drag-practice ZIP, stored in S3, gated by session, checked by magic bytes. |
 | **Hardened by default** | scrypt, HttpOnly cookies, CSRF header and Origin check, strict CSP with no inline scripts, rate limits. |
+
+<br>
+
+## Database and file storage
+
+ZERX XIT uses **Neon PostgreSQL** as its managed database. The Node.js server connects through the `pg` driver using `DATABASE_URL`. On startup, it checks the database connection and creates `public.zerx_app_state` automatically if it does not already exist. The application persists its state as JSONB in that table, including admin settings, device records, generation statistics, verification state and session data.
+
+Uploaded APK and drag-practice files, along with uploaded branding images, are stored separately in **S3-compatible object storage** using the AWS S3 API. Neon handles the PostgreSQL database; S3 handles file objects.
+
+| Service | Responsibility |
+|---|---|
+| **Neon PostgreSQL** | Managed PostgreSQL database and persistent application state. |
+| **S3-compatible storage** | Uploaded APK, drag-practice ZIP and branding files. |
+| **Render** | Hosts the Node.js web application. |
 
 <br>
 
@@ -80,13 +95,13 @@ node server.js          # http://localhost:3000
 npm test                # unit tests
 ```
 
-The `app_state` table is created automatically on first start.
+The `public.zerx_app_state` table in Neon PostgreSQL is created automatically on first start.
 
 ### Environment variables
 
 | Variable | Required | Purpose |
 |---|:---:|---|
-| `DATABASE_URL` | yes | PostgreSQL connection string for app state |
+| `DATABASE_URL` | yes | Neon PostgreSQL connection string for persistent app state |
 | `AWS_ACCESS_KEY_ID` | yes | S3 access key |
 | `AWS_SECRET_ACCESS_KEY` | yes | S3 secret key |
 | `AWS_ENDPOINT_URL_S3` | yes | S3 endpoint URL |
@@ -193,5 +208,5 @@ Use HTTPS. Set `SETUP_TOKEN` before the first deploy so nobody else can claim th
 ## Notes
 
 - Only upload files you own the rights to. Files that modify the game or bypass its protection can get players banned.
-- Free hosts with ephemeral disks lose local files on restart. Uploads here go to S3 and state goes to PostgreSQL for that reason.
+- Free hosts with ephemeral disks lose local files on restart. Neon PostgreSQL keeps application state persistent, while uploaded files are stored in S3-compatible object storage.
 - Not included: tutorial or content editors beyond the settings above, and email alerts.
